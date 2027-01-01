@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Logo/bambutagger.png" alt="BambuTagger" width="220">
+  <img src="Logo/klein.png" alt="BambuTagger" width="220">
 </p>
 
 <h1 align="center">BambuTagger-DryBuddy</h1>
@@ -13,20 +13,21 @@
   <a href="https://www.bambutagger.de"><img alt="BambuTagger Project" src="https://img.shields.io/badge/BambuTagger-Project-00C64D?style=flat-square"></a>
   <img alt="Plattform ESP32 (M5Stack Basic)" src="https://img.shields.io/badge/Platform-ESP32%20%28M5Stack%20Basic%29-2D2D2D?style=flat-square">
   <img alt="Framework Arduino" src="https://img.shields.io/badge/Framework-Arduino-00979D?style=flat-square">
+  <img alt="Web UI" src="https://img.shields.io/badge/Web_UI-Embedded%20HTML%2FCSS%2FJS-61DAFB?style=flat-square">
+  <a href="https://github.com/VID-PRO/BambuTagger-DryBuddy/releases"><img alt="Release" src="https://img.shields.io/github/v/release/VID-PRO/BambuTagger-DryBuddy?style=flat-square"></a>
   <a href="LICENSE"><img alt="Lizenz AGPL-3.0" src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square"></a>
   <a href="https://ko-fi.com/bambutagger"><img alt="Ko-fi" src="https://img.shields.io/badge/Ko--fi-Support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white"></a>
+</p>
+
+<p align="center">
+  <a href="docs/screenshots/web-overview.png"><img src="docs/screenshots/web-overview.png" alt="BambuTagger-DryBuddy Web-UI-Übersicht mit Status, Temperatur/Feuchte, Heizung/Lüfter und Trocknungsfortschritt" width="760"></a><br>
+  <sub><b>Web UI → Übersicht</b> – Status, Temperatur/Feuchte, Heizung/Lüfter und Trocknungsfortschritt</sub>
 </p>
 
 [English](README.md) | **Deutsch**
 
 > [!NOTE]
 > Unabhängiges Community-Projekt. Nicht verbunden mit Bambu Lab, M5Stack oder den Herstellern von Heizungen, Relais, Lüftern oder Sensoren. Diese Firmware ist kein zertifiziertes Sicherheitsgerät. Heizungs- und 230-V-Hardware erfordern geeignete elektrische Schutzmaßnahmen (siehe [Sicherheit](#sicherheit)).
-
----
-
-<p align="center">
-  <img src="docs/screenshots/web-overview.png" alt="DryBuddy Web-UI-Übersicht" width="820">
-</p>
 
 ---
 
@@ -299,3 +300,9 @@ Der Release-Workflow prüft vor dem Build, ob `src/web_assets.cpp` aktuell ist.
 ## Lizenz
 
 [AGPL-3.0](LICENSE) &ndash; siehe Lizenzdatei im Repository. Die enthaltenen BambuTagger-Logos gehören zum BambuTagger-Projekt.
+
+---
+
+<p align="center">
+  <sub><a href="https://www.bambutagger.de">bambutagger.de</a> · <a href="https://ko-fi.com/bambutagger">Support on Ko-fi</a></sub>
+</p>
