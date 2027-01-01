@@ -19,6 +19,8 @@ struct DrySettings {
   std::string mqtt_password;
   std::string mqtt_discovery_prefix = MQTT_DISCOVERY_PREFIX_DEFAULT;
   uint8_t volume = DRY_VOLUME_DEFAULT;
+  uint16_t dim_timeout_min = DRY_DIM_TIMEOUT_DEFAULT_MIN;      // 0 = never
+  uint16_t sleep_timeout_min = DRY_SLEEP_TIMEOUT_DEFAULT_MIN;  // 0 = never
   DryProfile profiles[DRY_PROFILE_COUNT];
 };
 

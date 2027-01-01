@@ -157,6 +157,8 @@ Button functions:
 
 After starting, the heater is controlled with a hysteresis of &minus;0.8&nbsp;&deg;C / +0.3&nbsp;&deg;C around the target temperature.
 
+**Screensaver:** After 5 minutes without input the backlight dims to 20 %, after 10 minutes the display turns off. A button press wakes the display and is consumed without triggering the button action. Both timeouts can be configured in the web UI (0 = never); an active OTA update keeps the display awake.
+
 ### First setup (web UI)
 
 1. On first boot (or if no Wi-Fi is configured), DryBuddy creates the setup access point **`BambuTagger-DryBuddy`** with password **`987654321`**. Open **http://192.168.4.1/**.
@@ -169,7 +171,7 @@ After starting, the heater is controlled with a hysteresis of &minus;0.8&nbsp;&d
 
 - **Overview:** status, big temperature/humidity cards, heater/fan pills, profile selector, progress, start/pause/resume/stop/acknowledge, target &plusmn;1&nbsp;&deg;C, live log.
 - **Profiles:** edit target temperature and duration for all five profiles.
-- **Settings:** Wi-Fi scan and credentials, MQTT broker settings, Home Assistant discovery prefix, speaker volume, sound test, reboot.
+- **Settings:** Wi-Fi scan and credentials, MQTT broker settings, Home Assistant discovery prefix, speaker volume, sound test, screensaver timeouts (dim/sleep, 0 = never), reboot.
 - **Firmware:** system information, GitHub OTA check/update with progress and SHA-256 verification.
 
 ---
@@ -243,7 +245,7 @@ The built-in web server exposes a JSON API used by the UI:
 | `/api/status` | GET | full device, sensor, dryer, profile and MQTT status |
 | `/api/control` | POST | `{ "action": "start" \| "pause" \| "resume" \| "stop" \| "ack" \| "select" \| "adjust_target" \| "set_target", ... }` |
 | `/api/profiles` | GET/POST | read or replace the five profiles |
-| `/api/settings` | GET/POST | Wi-Fi, MQTT, discovery prefix, volume |
+| `/api/settings` | GET/POST | Wi-Fi, MQTT, discovery prefix, volume, screensaver timeouts (`dim_timeout_min`, `sleep_timeout_min`) |
 | `/api/wifi/scan` | POST | scan 2.4 GHz networks |
 | `/api/audio/test` | POST | play a test sound |
 | `/api/reboot` | POST | restart the device |

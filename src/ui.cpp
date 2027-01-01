@@ -67,9 +67,52 @@ int s_ota_overlay_pct = -1;
 bool s_ota_overlay_arduino = false;
 std::string s_ota_overlay_detail;
 
+// Display screensaver: awake 100 %, dim 20 %, sleep backlight off.
+enum class ScreenPower : uint8_t { Awake = 0, Dim, Sleep };
+ScreenPower s_screen_power = ScreenPower::Awake;
+int s_dim_timeout_min = DRY_DIM_TIMEOUT_DEFAULT_MIN;
+int s_sleep_timeout_min = DRY_SLEEP_TIMEOUT_DEFAULT_MIN;
+uint32_t s_last_activity_ms = 0;
+bool s_suppress_buttons = false;
+
 void setFontSmall() { M5.Display.setFont(&fonts::Font2); }
 void setFontMedium() { M5.Display.setFont(&fonts::Font4); }
 void setFontLarge() { M5.Display.setFont(&fonts::Font6); }
+
+void applyScreenPower(ScreenPower power) {
+  if (power == s_screen_power) return;
+  s_screen_power = power;
+  uint8_t brightness = DRY_BRIGHTNESS_AWAKE;
+  if (power == ScreenPower::Dim) {
+    brightness = static_cast<uint8_t>((DRY_BRIGHTNESS_AWAKE * DRY_BRIGHTNESS_DIM_PCT) / 100);
+  } else if (power == ScreenPower::Sleep) {
+    brightness = 0;
+  }
+  M5.Display.setBrightness(brightness);
+}
+
+void noteActivity() {
+  s_last_activity_ms = millis();
+  applyScreenPower(ScreenPower::Awake);
+}
+
+void updateScreensaver() {
+  const uint32_t now = millis();
+  const uint32_t inactive = now - s_last_activity_ms;
+  const uint32_t dim_ms = s_dim_timeout_min > 0
+                              ? static_cast<uint32_t>(s_dim_timeout_min) * 60000UL
+                              : UINT32_MAX;
+  const uint32_t sleep_ms = s_sleep_timeout_min > 0
+                                ? static_cast<uint32_t>(s_sleep_timeout_min) * 60000UL
+                                : UINT32_MAX;
+  ScreenPower want = ScreenPower::Awake;
+  if (sleep_ms != UINT32_MAX && inactive >= sleep_ms) {
+    want = ScreenPower::Sleep;
+  } else if (dim_ms != UINT32_MAX && inactive >= dim_ms) {
+    want = ScreenPower::Dim;
+  }
+  applyScreenPower(want);
+}
 
 void drawModeBadge(DryerMode mode) {
   uint16_t bg = C_PANEL_2;
@@ -389,7 +432,19 @@ void handleButtons() {
 
 void uiBegin() {
   M5.Display.setRotation(0);
-  M5.Display.setBrightness(120);
+  const DrySettings cfg = settingsGet();
+  s_dim_timeout_min = cfg.dim_timeout_min;
+  s_sleep_timeout_min = cfg.sleep_timeout_min;
+  if (s_dim_timeout_min < 0 || s_dim_timeout_min > DRY_SCREEN_TIMEOUT_MAX_MIN) {
+    s_dim_timeout_min = DRY_DIM_TIMEOUT_DEFAULT_MIN;
+  }
+  if (s_sleep_timeout_min < 0 || s_sleep_timeout_min > DRY_SCREEN_TIMEOUT_MAX_MIN) {
+    s_sleep_timeout_min = DRY_SLEEP_TIMEOUT_DEFAULT_MIN;
+  }
+  s_screen_power = ScreenPower::Awake;
+  s_last_activity_ms = millis();
+  s_suppress_buttons = false;
+  M5.Display.setBrightness(DRY_BRIGHTNESS_AWAKE);
   M5.Display.setTextWrap(false);
   M5.Display.setTextDatum(top_left);
   M5.BtnA.setHoldThresh(1500);
@@ -422,6 +477,7 @@ void uiBegin() {
 
 void uiLoop() {
   if (otaUpdateInProgress()) {
+    noteActivity();
     const bool arduino = otaArduinoActive();
     const OtaState os = otaSnapshot();
     int pct = arduino ? otaArduinoPercent() : os.percent;
@@ -453,7 +509,19 @@ void uiLoop() {
     return;
   }
 
-  handleButtons();
+  const bool anyPressed = M5.BtnA.isPressed() || M5.BtnB.isPressed() || M5.BtnC.isPressed();
+  const bool anyWasPressed = M5.BtnA.wasPressed() || M5.BtnB.wasPressed() || M5.BtnC.wasPressed();
+  if (s_screen_power != ScreenPower::Awake && anyWasPressed) {
+    noteActivity();
+    s_suppress_buttons = true;  // swallow the wake-up press
+  }
+  if (s_suppress_buttons) {
+    if (!anyPressed) s_suppress_buttons = false;  // release consumed as well
+  } else {
+    if (anyWasPressed) s_last_activity_ms = millis();
+    handleButtons();
+  }
+  updateScreensaver();
 
   const uint32_t now = millis();
   if (now - s_last_ui_ms < 100) return;

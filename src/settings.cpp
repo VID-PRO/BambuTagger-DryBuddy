@@ -74,6 +74,14 @@ void settingsBegin() {
       cleanDiscoveryPrefix(prefToString(prefs, "mqtt_prefix", MQTT_DISCOVERY_PREFIX_DEFAULT));
   const unsigned volume = prefs.getUShort("volume", DRY_VOLUME_DEFAULT);
   loaded.volume = volume > DRY_VOLUME_MAX ? DRY_VOLUME_DEFAULT : static_cast<uint8_t>(volume);
+  const unsigned dim_min = prefs.getUShort("dim_min", DRY_DIM_TIMEOUT_DEFAULT_MIN);
+  loaded.dim_timeout_min = dim_min > DRY_SCREEN_TIMEOUT_MAX_MIN
+                               ? static_cast<uint16_t>(DRY_DIM_TIMEOUT_DEFAULT_MIN)
+                               : static_cast<uint16_t>(dim_min);
+  const unsigned sleep_min = prefs.getUShort("sleep_min", DRY_SLEEP_TIMEOUT_DEFAULT_MIN);
+  loaded.sleep_timeout_min = sleep_min > DRY_SCREEN_TIMEOUT_MAX_MIN
+                                 ? static_cast<uint16_t>(DRY_SLEEP_TIMEOUT_DEFAULT_MIN)
+                                 : static_cast<uint16_t>(sleep_min);
 
   settingsDefaultProfiles(loaded.profiles);
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
@@ -125,6 +133,12 @@ bool settingsSave(const DrySettings &settings) {
                        : static_cast<uint16_t>(MQTT_DEFAULT_PORT);
   next.mqtt_discovery_prefix = cleanDiscoveryPrefix(next.mqtt_discovery_prefix);
   next.volume = next.volume > DRY_VOLUME_MAX ? DRY_VOLUME_DEFAULT : next.volume;
+  if (next.dim_timeout_min > DRY_SCREEN_TIMEOUT_MAX_MIN) {
+    next.dim_timeout_min = DRY_DIM_TIMEOUT_DEFAULT_MIN;
+  }
+  if (next.sleep_timeout_min > DRY_SCREEN_TIMEOUT_MAX_MIN) {
+    next.sleep_timeout_min = DRY_SLEEP_TIMEOUT_DEFAULT_MIN;
+  }
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
     if (!profileTargetValid(next.profiles[i].target_c)) {
       next.profiles[i].target_c = kDefaultTargets[i];
@@ -147,6 +161,8 @@ bool settingsSave(const DrySettings &settings) {
   prefs.putString("mqtt_pass", next.mqtt_password.c_str());
   prefs.putString("mqtt_prefix", next.mqtt_discovery_prefix.c_str());
   prefs.putUShort("volume", next.volume);
+  prefs.putUShort("dim_min", next.dim_timeout_min);
+  prefs.putUShort("sleep_min", next.sleep_timeout_min);
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
     char kt[12], km[12];
     snprintf(kt, sizeof(kt), "p%u_t", i);

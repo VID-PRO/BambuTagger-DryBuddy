@@ -518,7 +518,7 @@ td .input{max-width:130px;padding:8px 10px}
             <div class="page-header-copy">
               <div class="eyebrow">Einstellungen · Netzwerk &amp; Home Assistant</div>
               <h1 class="page-title">Verbindung <span class="accent">konfigurieren</span></h1>
-              <p class="page-lead">WLAN, MQTT und Lautstärke werden im Flash (NVS) gespeichert. Änderungen werden nach einem Neustart aktiv.</p>
+              <p class="page-lead">WLAN, MQTT, Lautstärke und Screensaver werden im Flash (NVS) gespeichert. Änderungen werden nach einem Neustart aktiv.</p>
             </div>
           </div>
 
@@ -572,9 +572,29 @@ td .input{max-width:130px;padding:8px 10px}
           <div class="card">
             <div class="card-head">
               <div>
+                <div class="eyebrow">Display</div>
+                <h2 class="card-title">Screensaver</h2>
+                <p class="card-sub">Ohne Bedienung dimmt das Display auf 20 % und schaltet sich danach komplett ab. Ein Tastendruck weckt es, ohne die Steuerung auszulösen. 0 = nie.</p>
+              </div>
+            </div>
+            <div class="form-grid">
+              <div>
+                <label class="field-label" for="dimTimeout">Dimmen nach (Minuten)</label>
+                <input class="input" type="number" id="dimTimeout" min="0" max="1440" step="1" value="5">
+              </div>
+              <div>
+                <label class="field-label" for="sleepTimeout">Schlafen nach (Minuten)</label>
+                <input class="input" type="number" id="sleepTimeout" min="0" max="1440" step="1" value="10">
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
                 <div class="eyebrow">Speichern</div>
                 <h2 class="card-title">Übernehmen &amp; Neustart</h2>
-                <p class="card-sub">Änderungen an WLAN/MQTT werden nach einem Neustart aktiv. Die Steuerung pausiert beim Neustart automatisch.</p>
+                <p class="card-sub">Änderungen an WLAN/MQTT, Lautstärke und Screensaver werden nach einem Neustart aktiv. Die Steuerung pausiert beim Neustart automatisch.</p>
               </div>
             </div>
             <div class="btnrow">
@@ -889,6 +909,8 @@ async function loadSettings() {
     $('mqttPass').value = '';
     $('mqttPrefix').value = s.mqtt_discovery_prefix || 'homeassistant';
     $('volume').value = s.volume ?? 60;
+    $('dimTimeout').value = s.dim_timeout_min ?? 5;
+    $('sleepTimeout').value = s.sleep_timeout_min ?? 10;
     updateVolumeVisual();
   } catch (e) { showMsg('settingsMsg', e.message, 'error'); }
 }
@@ -900,6 +922,8 @@ async function saveSettings() {
     mqtt_username: $('mqttUser').value.trim(),
     mqtt_discovery_prefix: $('mqttPrefix').value.trim(),
     volume: Number($('volume').value),
+    dim_timeout_min: Number($('dimTimeout').value),
+    sleep_timeout_min: Number($('sleepTimeout').value),
   };
   if ($('wifiPass').value) body.wifi_password = $('wifiPass').value;
   if ($('mqttPass').value) body.mqtt_password = $('mqttPass').value;

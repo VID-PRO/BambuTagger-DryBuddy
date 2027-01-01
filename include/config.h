@@ -69,6 +69,14 @@
 #define DRY_VOLUME_DEFAULT 60
 #define DRY_VOLUME_MAX 100
 
+// Display screensaver / backlight: awake 100 %, dim 20 %, sleep backlight off.
+// Timeouts are in minutes, stored in NVS; 0 = never.
+#define DRY_BRIGHTNESS_AWAKE 120
+#define DRY_BRIGHTNESS_DIM_PCT 20
+#define DRY_DIM_TIMEOUT_DEFAULT_MIN 5
+#define DRY_SLEEP_TIMEOUT_DEFAULT_MIN 10
+#define DRY_SCREEN_TIMEOUT_MAX_MIN 1440
+
 // MQTT / Home Assistant discovery defaults (host empty = disabled)
 #define MQTT_DEFAULT_PORT 1883
 #define MQTT_DISCOVERY_PREFIX_DEFAULT "homeassistant"

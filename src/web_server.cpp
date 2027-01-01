@@ -275,6 +275,8 @@ void handleSettingsGet() {
   doc["mqtt_password_set"] = !cfg.mqtt_password.empty();
   doc["mqtt_discovery_prefix"] = cfg.mqtt_discovery_prefix;
   doc["volume"] = cfg.volume;
+  doc["dim_timeout_min"] = cfg.dim_timeout_min;
+  doc["sleep_timeout_min"] = cfg.sleep_timeout_min;
   sendJsonDoc(200, doc);
 }
 
@@ -336,6 +338,22 @@ void handleSettingsPost() {
       return;
     }
     next.volume = static_cast<uint8_t>(vol);
+  }
+  if (in["dim_timeout_min"].is<int>()) {
+    const int dim_min = in["dim_timeout_min"].as<int>();
+    if (dim_min < 0 || dim_min > DRY_SCREEN_TIMEOUT_MAX_MIN) {
+      sendError(400, "Dimmen-Zeit muss zwischen 0 und 1440 Minuten liegen");
+      return;
+    }
+    next.dim_timeout_min = static_cast<uint16_t>(dim_min);
+  }
+  if (in["sleep_timeout_min"].is<int>()) {
+    const int sleep_min = in["sleep_timeout_min"].as<int>();
+    if (sleep_min < 0 || sleep_min > DRY_SCREEN_TIMEOUT_MAX_MIN) {
+      sendError(400, "Schlaf-Zeit muss zwischen 0 und 1440 Minuten liegen");
+      return;
+    }
+    next.sleep_timeout_min = static_cast<uint16_t>(sleep_min);
   }
 
   if (next.wifi_ssid.empty()) {

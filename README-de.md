@@ -157,6 +157,8 @@ Tastenfunktionen:
 
 Nach dem Start wird die Heizung mit einer Hysterese von &minus;0,8&nbsp;&deg;C / +0,3&nbsp;&deg;C um die Zieltemperatur geregelt.
 
+**Screensaver:** Nach 5 Minuten ohne Bedienung dimmt die Hintergrundbeleuchtung auf 20 %, nach 10 Minuten schaltet sich das Display aus. Ein Tastendruck weckt das Display und wird verbraucht, ohne eine Tastenaktion auszulösen. Beide Zeiten lassen sich in der Web-UI einstellen (0 = nie); ein laufendes OTA-Update hält das Display wach.
+
 ### Erste Einrichtung (Web-UI)
 
 1. Beim ersten Start (oder wenn kein WLAN konfiguriert ist) öffnet DryBuddy den Setup-AP **`BambuTagger-DryBuddy`** mit Passwort **`987654321`**. Im Browser **http://192.168.4.1/** öffnen.
@@ -169,7 +171,7 @@ Nach dem Start wird die Heizung mit einer Hysterese von &minus;0,8&nbsp;&deg;C /
 
 - **Übersicht:** Status, große Temperatur-/Feuchte-Karten, Heizungs-/Lüfter-Pills, Profilauswahl, Fortschritt, Start/Pause/Fortsetzen/Stopp/Quittieren, Ziel &plusmn;1&nbsp;&deg;C, Live-Log.
 - **Profile:** Zieltemperatur und Dauer für alle fünf Profile bearbeiten.
-- **Einstellungen:** WLAN-Scan und Zugangsdaten, MQTT-Broker, Home-Assistant-Discovery-Präfix, Lautstärke, Tontest, Neustart.
+- **Einstellungen:** WLAN-Scan und Zugangsdaten, MQTT-Broker, Home-Assistant-Discovery-Präfix, Lautstärke, Tontest, Screensaver-Zeiten (Dimmen/Schlafen, 0 = nie), Neustart.
 - **Firmware:** Systeminformationen, GitHub-OTA-Prüfung/-Update mit Fortschritt und SHA-256-Prüfung.
 
 ---
@@ -243,7 +245,7 @@ Der integrierte Webserver stellt eine JSON-API bereit, die von der UI genutzt wi
 | `/api/status` | GET | vollständiger Geräte-, Sensor-, Trockner-, Profil- und MQTT-Status |
 | `/api/control` | POST | `{ "action": "start" \| "pause" \| "resume" \| "stop" \| "ack" \| "select" \| "adjust_target" \| "set_target", ... }` |
 | `/api/profiles` | GET/POST | die fünf Profile lesen oder ersetzen |
-| `/api/settings` | GET/POST | WLAN, MQTT, Discovery-Präfix, Lautstärke |
+| `/api/settings` | GET/POST | WLAN, MQTT, Discovery-Präfix, Lautstärke, Screensaver-Zeiten (`dim_timeout_min`, `sleep_timeout_min`) |
 | `/api/wifi/scan` | POST | 2,4-GHz-Netze scannen |
 | `/api/audio/test` | POST | Testton abspielen |
 | `/api/reboot` | POST | Gerät neu starten |
