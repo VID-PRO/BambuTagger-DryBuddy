@@ -55,10 +55,12 @@ struct UiCache {
   bool sensor_found = false;
   bool sensor_ok = false;
   std::string error;
+  std::string notice;
   std::string sensor_type;
 };
 
 UiCache s_cache;
+bool s_message_scrolls = false;
 bool s_bHoldConsumed = false;
 uint32_t s_last_ui_ms = 0;
 DryerMode s_prev_mode = DryerMode::Idle;
@@ -289,23 +291,48 @@ void drawInfoLine(const DryerStatus &st) {
 void drawMessageLine(const DryerStatus &st) {
   M5.Display.fillRect(12, 204, 296, 18, C_BG);
   setFontSmall();
-  char buf[96];
+  std::string text;
   uint16_t color = C_MUTED;
   if (st.mode == DryerMode::Error) {
-    snprintf(buf, sizeof(buf), "%s", st.error.empty() ? "Fehler" : st.error.c_str());
+    text = st.error.empty() ? "Fehler" : st.error;
+    color = C_DANGER;
+  } else if (!st.notice.empty()) {
+    text = st.notice;
     color = C_DANGER;
   } else if (st.mode == DryerMode::Running || st.mode == DryerMode::Paused) {
-    snprintf(buf, sizeof(buf), "Hold B = Stop");
+    text = "Hold B = Stop";
     color = C_MUTED;
   } else if (!st.sensor_found || !st.sensor_ok) {
-    snprintf(buf, sizeof(buf), "No sensor found");
+    text = "No sensor found";
     color = C_WARN;
   } else {
-    snprintf(buf, sizeof(buf), "Sensor: %s", st.sensor_type.empty() ? "?" : st.sensor_type.c_str());
+    text = "Sensor: " + (st.sensor_type.empty() ? std::string("?") : st.sensor_type);
     color = C_MUTED;
   }
+
+  constexpr int kLineX = 12;
+  constexpr int kLineY = 204;
+  constexpr int kLineW = 296;
+  constexpr int kTextY = 206;
+  const int32_t text_w = M5.Display.textWidth(text.c_str());
+  s_message_scrolls = text_w > kLineW;
   M5.Display.setTextColor(color, C_BG);
-  M5.Display.drawString(buf, 12, 206);
+  if (!s_message_scrolls) {
+    M5.Display.drawString(text.c_str(), kLineX, kTextY);
+    return;
+  }
+
+  // Long messages (e.g. rejected start reasons) scroll horizontally as a marquee.
+  constexpr uint32_t kSpeedPxPerSec = 55;
+  const int32_t gap = 36;
+  const int32_t period = text_w + gap;
+  const uint32_t age_ms = st.notice.empty() ? millis() : st.notice_age_ms;
+  const int32_t offset = static_cast<int32_t>(
+      (static_cast<uint64_t>(age_ms) * kSpeedPxPerSec / 1000ULL) % static_cast<uint32_t>(period));
+  M5.Display.setClipRect(kLineX, kLineY, kLineW, 18);
+  M5.Display.drawString(text.c_str(), kLineX - offset, kTextY);
+  M5.Display.drawString(text.c_str(), kLineX - offset + period, kTextY);
+  M5.Display.clearClipRect();
 }
 
 const char *buttonHint(const DryerStatus &st) {
@@ -513,6 +540,7 @@ void uiBegin() {
   s_cache.sensor_found = st.sensor_found;
   s_cache.sensor_ok = st.sensor_ok;
   s_cache.error = st.error;
+  s_cache.notice = st.notice;
   s_cache.sensor_type = st.sensor_type;
 }
 
@@ -615,9 +643,12 @@ void uiLoop() {
       drawInfoLine(st);
     }
 
-    if (st.error != s_cache.error || st.sensor_type != s_cache.sensor_type ||
+    if (st.error != s_cache.error || st.notice != s_cache.notice ||
+        st.sensor_type != s_cache.sensor_type ||
         st.sensor_found != s_cache.sensor_found || st.sensor_ok != s_cache.sensor_ok ||
         mode_changed) {
+      drawMessageLine(st);
+    } else if (!st.notice.empty() && s_message_scrolls) {
       drawMessageLine(st);
     }
 
@@ -640,5 +671,6 @@ void uiLoop() {
   s_cache.sensor_found = st.sensor_found;
   s_cache.sensor_ok = st.sensor_ok;
   s_cache.error = st.error;
+  s_cache.notice = st.notice;
   s_cache.sensor_type = st.sensor_type;
 }

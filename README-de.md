@@ -146,6 +146,7 @@ Das 2,0&Prime;-Display zeigt:
 - großes Status-Badge (`READY`, `DRYING`, `PAUSED`, `COOLING`, `DONE`, `ERROR`)
 - Fortschrittsbalken, Restzeit, Heizungs-/Lüfterstatus und Live-Meldungszeile
 - WLAN-Signal-Icon oben rechts im Header (Signalstärke bei Verbindung, durchgestrichen ohne Verbindung)
+- abgelehnte Aktionen (z. B. Start ohne Sensor oder während einer laufenden Trocknung) als temporäre Fehlermeldung über den Tastenhinweisen, bei langem Text laufend
 - Tastenhinweise für den aktuellen Zustand
 
 Tastenfunktionen:

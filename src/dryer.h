@@ -32,6 +32,8 @@ struct DryerStatus {
   uint32_t sensor_last_ok_ms = 0;
   std::string sensor_type;
   std::string error;
+  std::string notice;       // transient action/error message for the display
+  uint32_t notice_age_ms = 0;
 };
 
 const char *dryerModeName(DryerMode mode);

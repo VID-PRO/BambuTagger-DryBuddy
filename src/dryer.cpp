@@ -34,6 +34,8 @@ struct RuntimeState {
   uint32_t sensor_last_ok_ms = 0;
   std::string sensor_type;
   std::string error;
+  std::string notice;
+  uint32_t notice_set_ms = 0;
   DryerMode after_cooldown = DryerMode::Idle;
   uint32_t fan_off_at_ms = 0;
   uint32_t last_heater_switch_ms = 0;
@@ -49,6 +51,16 @@ void lockRuntime() {
 
 void unlockRuntime() {
   if (s_mutex != nullptr) xSemaphoreGive(s_mutex);
+}
+
+void setNoticeLocked(RuntimeState &rt, const char *text) {
+  rt.notice = text ? text : "";
+  rt.notice_set_ms = millis();
+}
+
+void clearNoticeLocked(RuntimeState &rt) {
+  rt.notice.clear();
+  rt.notice_set_ms = 0;
 }
 
 void writeHeaterPin(bool on) {
@@ -85,6 +97,7 @@ void enterError(RuntimeState &rt, const char *message, uint32_t now) {
   const bool changed = rt.mode != DryerMode::Error || rt.error != message;
   rt.mode = DryerMode::Error;
   rt.error = message ? message : "Fehler";
+  clearNoticeLocked(rt);
   rt.cooldown_ms = 0;
   rt.fan_off_at_ms = 0;
   setHeater(rt, false, now);
@@ -281,7 +294,11 @@ void dryerBegin() {
 DryerStatus dryerSnapshot() {
   DryerStatus st;
   lockRuntime();
-  const RuntimeState &rt = s_rt;
+  RuntimeState &rt = s_rt;
+  const uint32_t now = millis();
+  if (!rt.notice.empty() && now - rt.notice_set_ms >= DRY_NOTICE_MS) {
+    clearNoticeLocked(rt);
+  }
   st.mode = rt.mode;
   st.profile_index = rt.profile_index;
   st.target_temp_c = rt.target_temp_c;
@@ -305,6 +322,10 @@ DryerStatus dryerSnapshot() {
   st.sensor_last_ok_ms = rt.sensor_last_ok_ms;
   st.sensor_type = rt.sensor_type;
   st.error = rt.error;
+  if (!rt.notice.empty()) {
+    st.notice = rt.notice;
+    st.notice_age_ms = now - rt.notice_set_ms;
+  }
   unlockRuntime();
   return st;
 }
@@ -314,19 +335,31 @@ bool dryerRequestStart(int profile_index) {
   const uint32_t now = millis();
   const bool sensor_fresh = sen.ok && sen.last_ok_ms != 0 &&
                             (now - sen.last_ok_ms) <= DRY_SENSOR_TIMEOUT_MS;
+  constexpr const char *kStartRejected =
+      "Start nicht moeglich: Sensor fehlt oder Trocknung laeuft bereits";
   if (!sensor_fresh) {
     Serial.println("[dryer] start rejected: no valid sensor");
+    lockRuntime();
+    setNoticeLocked(s_rt, kStartRejected);
+    unlockRuntime();
     return false;
   }
-  if (otaUpdateInProgress()) return false;
+  if (otaUpdateInProgress()) {
+    lockRuntime();
+    setNoticeLocked(s_rt, kStartRejected);
+    unlockRuntime();
+    return false;
+  }
 
   const DrySettings cfg = settingsGet();
   lockRuntime();
   RuntimeState &rt = s_rt;
   if (rt.mode != DryerMode::Idle && rt.mode != DryerMode::Done) {
+    setNoticeLocked(rt, kStartRejected);
     unlockRuntime();
     return false;
   }
+  clearNoticeLocked(rt);
   int idx = profile_index >= 0 ? profile_index : static_cast<int>(rt.profile_index);
   if (idx < 0 || idx >= DRY_PROFILE_COUNT) idx = 0;
   rt.profile_index = static_cast<uint8_t>(idx);
@@ -357,9 +390,11 @@ bool dryerRequestPause() {
   lockRuntime();
   RuntimeState &rt = s_rt;
   if (rt.mode != DryerMode::Running) {
+    setNoticeLocked(rt, "Pause nicht moeglich: Trocknung laeuft nicht");
     unlockRuntime();
     return false;
   }
+  clearNoticeLocked(rt);
   rt.mode = DryerMode::Paused;
   rt.fan_off_at_ms = now + static_cast<uint32_t>(DRY_FAN_COOLDOWN_S) * 1000UL;
   setHeater(rt, false, now);
@@ -372,9 +407,11 @@ bool dryerRequestResume() {
   lockRuntime();
   RuntimeState &rt = s_rt;
   if (rt.mode != DryerMode::Paused) {
+    setNoticeLocked(rt, "Fortsetzen nicht moeglich: Trocknung ist nicht pausiert");
     unlockRuntime();
     return false;
   }
+  clearNoticeLocked(rt);
   rt.mode = DryerMode::Running;
   rt.fan_off_at_ms = 0;
   if (!rt.fan_on) setFan(rt, true);
@@ -387,9 +424,11 @@ bool dryerRequestStop() {
   lockRuntime();
   RuntimeState &rt = s_rt;
   if (rt.mode != DryerMode::Running && rt.mode != DryerMode::Paused) {
+    setNoticeLocked(rt, "Stopp nicht moeglich: Trocknung laeuft nicht");
     unlockRuntime();
     return false;
   }
+  clearNoticeLocked(rt);
   logPrintf("Trocknung manuell gestoppt");
   enterCooldown(rt, DryerMode::Idle, millis());
   unlockRuntime();
@@ -400,9 +439,11 @@ bool dryerRequestAck() {
   lockRuntime();
   RuntimeState &rt = s_rt;
   if (rt.mode != DryerMode::Done && rt.mode != DryerMode::Error) {
+    setNoticeLocked(rt, "Nichts zu quittieren");
     unlockRuntime();
     return false;
   }
+  clearNoticeLocked(rt);
   const DryerMode old = rt.mode;
   rt.mode = DryerMode::Idle;
   rt.error.clear();
@@ -417,13 +458,20 @@ bool dryerRequestAck() {
 }
 
 bool dryerRequestSelectProfile(uint8_t profile_index) {
-  if (profile_index >= DRY_PROFILE_COUNT) return false;
-  lockRuntime();
-  RuntimeState &rt = s_rt;
-  if (rt.mode != DryerMode::Idle && rt.mode != DryerMode::Done) {
+  if (profile_index >= DRY_PROFILE_COUNT) {
+    lockRuntime();
+    setNoticeLocked(s_rt, "Profil kann jetzt nicht gewechselt werden");
     unlockRuntime();
     return false;
   }
+  lockRuntime();
+  RuntimeState &rt = s_rt;
+  if (rt.mode != DryerMode::Idle && rt.mode != DryerMode::Done) {
+    setNoticeLocked(rt, "Profil kann jetzt nicht gewechselt werden");
+    unlockRuntime();
+    return false;
+  }
+  clearNoticeLocked(rt);
   refreshProfileLocked(rt, profile_index);
   unlockRuntime();
   return true;
@@ -433,9 +481,11 @@ bool dryerRequestAdjustTarget(float delta_c) {
   lockRuntime();
   RuntimeState &rt = s_rt;
   if (rt.mode != DryerMode::Running && rt.mode != DryerMode::Paused) {
+    setNoticeLocked(rt, "Zieltemperatur kann jetzt nicht geaendert werden");
     unlockRuntime();
     return false;
   }
+  clearNoticeLocked(rt);
   float next = rt.target_temp_c + delta_c;
   next = std::max(DRY_MIN_TARGET_C, std::min(DRY_MAX_TARGET_C, next));
   const bool changed = next != rt.target_temp_c;
@@ -446,13 +496,20 @@ bool dryerRequestAdjustTarget(float delta_c) {
 }
 
 bool dryerRequestSetTarget(float target_c) {
-  if (!std::isfinite(target_c)) return false;
-  lockRuntime();
-  RuntimeState &rt = s_rt;
-  if (rt.mode != DryerMode::Running && rt.mode != DryerMode::Paused) {
+  if (!std::isfinite(target_c)) {
+    lockRuntime();
+    setNoticeLocked(s_rt, "Zieltemperatur kann jetzt nicht geaendert werden");
     unlockRuntime();
     return false;
   }
+  lockRuntime();
+  RuntimeState &rt = s_rt;
+  if (rt.mode != DryerMode::Running && rt.mode != DryerMode::Paused) {
+    setNoticeLocked(rt, "Zieltemperatur kann jetzt nicht geaendert werden");
+    unlockRuntime();
+    return false;
+  }
+  clearNoticeLocked(rt);
   const float next = std::max(DRY_MIN_TARGET_C, std::min(DRY_MAX_TARGET_C, target_c));
   const bool changed = next != rt.target_temp_c;
   rt.target_temp_c = next;

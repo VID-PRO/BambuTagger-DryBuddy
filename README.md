@@ -146,6 +146,7 @@ The 2.0&Prime; display shows:
 - large state badge (`READY`, `DRYING`, `PAUSED`, `COOLING`, `DONE`, `ERROR`)
 - progress bar, remaining time, heater/fan state and live status/error line
 - Wi-Fi signal icon in the top-right header (signal strength when connected, crossed out when disconnected)
+- rejected actions (e.g. starting without a sensor or while already running) shown as a temporary error message above the button hints, scrolling if the text is long
 - button hints for the current state
 
 Button functions:

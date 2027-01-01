@@ -78,6 +78,9 @@
 #define DRY_SLEEP_TIMEOUT_DEFAULT_MIN 10
 #define DRY_SCREEN_TIMEOUT_MAX_MIN 1440
 
+// Display duration of transient action/error notices.
+#define DRY_NOTICE_MS 8000
+
 // MQTT / Home Assistant discovery defaults (host empty = disabled)
 #define MQTT_DEFAULT_PORT 1883
 #define MQTT_DISCOVERY_PREFIX_DEFAULT "homeassistant"

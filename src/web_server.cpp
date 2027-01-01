@@ -112,6 +112,7 @@ void handleStatus() {
   doc["heater_on"] = st.heater_on;
   doc["fan_on"] = st.fan_on;
   doc["error"] = st.error;
+  doc["notice"] = st.notice;
   doc["sensor_found"] = sen.found;
   doc["sensor_ok"] = sen.ok;
   doc["sensor_type"] = sen.type;
