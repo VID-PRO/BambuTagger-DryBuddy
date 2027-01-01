@@ -1,5 +1,6 @@
 #include "ui.h"
 #include "audio.h"
+#include "brand_logo.h"
 #include "config.h"
 #include "dryer.h"
 #include "settings.h"
@@ -247,9 +248,10 @@ void drawStatic() {
   M5.Display.fillRoundRect(10, 44, 148, 116, 12, C_PANEL);
   M5.Display.fillRoundRect(166, 44, 144, 116, 12, C_PANEL);
 
-  setFontMedium();
+  M5.Display.pushImage(8, 8, kBrandLogoW, kBrandLogoH, kBrandLogo);
+  setFontSmall();
   M5.Display.setTextColor(C_TEXT, C_PANEL);
-  M5.Display.drawString("DryBuddy", 8, 5);
+  M5.Display.drawString("DryBuddy", 102, 11);
 
   setFontSmall();
   M5.Display.setTextColor(C_MUTED, C_PANEL);
