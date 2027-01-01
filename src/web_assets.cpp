@@ -320,6 +320,9 @@ td .input{max-width:130px;padding:8px 10px}
 .dry-disp{width:320px;height:240px;transform:scale(.8625);transform-origin:top left;background:#0b0d0c;color:#f3f5f4;position:absolute;top:0;left:0;font-family:var(--font)}
 .dry-head{height:34px;background:#161818;display:flex;align-items:center;justify-content:space-between;padding:0 10px;border-bottom:1px solid #2c3633}
 .dry-brand{font-size:15px;font-weight:600;color:#f5f5f5}
+.dry-head-right{display:flex;align-items:center;gap:8px}
+.dry-wifi{display:inline-flex;align-items:center;color:#2bd1a7}
+.dry-wifi.off{color:#6f7d78}
 .dry-badge{padding:3px 9px;border-radius:999px;font-size:9px;font-weight:700;background:#202524;color:#c7d1cd;text-transform:uppercase;letter-spacing:.06em}
 .dry-badge.running,.dry-badge.done{background:#2bd1a7;color:#071c17}
 .dry-badge.paused{background:#f5b955;color:#221805}
@@ -673,7 +676,14 @@ td .input{max-width:130px;padding:8px 10px}
                 <div class="dry-disp">
                   <div class="dry-head">
                     <span class="dry-brand">DryBuddy</span>
-                    <span id="pvMode" class="dry-badge">Bereit</span>
+                    <span class="dry-head-right">
+                      <span id="pvWifi" class="dry-wifi" title="WLAN">
+                        <svg viewBox="0 0 24 18" width="15" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+                          <path d="M2 7a14 14 0 0 1 20 0"/><path d="M5.5 10.5a9 9 0 0 1 13 0"/><circle cx="12" cy="15" r="1.8" fill="currentColor" stroke="none"/>
+                        </svg>
+                      </span>
+                      <span id="pvMode" class="dry-badge">Bereit</span>
+                    </span>
                   </div>
                   <div class="dry-body">
                     <div class="dry-main">
@@ -809,6 +819,8 @@ function renderStatus() {
   $('railRemaining').textContent = fmtDuration(s.mode === 'cooldown' ? s.cooldown_s : s.remaining_s);
   $('pvMode').textContent = modeLabel(s.mode);
   $('pvMode').className = 'dry-badge ' + s.mode;
+  $('pvWifi').className = 'dry-wifi' + (s.wifi_connected ? '' : ' off');
+  $('pvWifi').title = s.wifi_connected ? ('WLAN: ' + s.rssi + ' dBm') : 'WLAN nicht verbunden';
   $('pvTemp').textContent = temp;
   $('pvHum').textContent = 'HUM ' + hum;
   $('pvProfile').textContent = s.profile_name;

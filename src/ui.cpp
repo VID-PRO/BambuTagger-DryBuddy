@@ -8,6 +8,7 @@
 
 #include <Arduino.h>
 #include <M5Unified.h>
+#include <WiFi.h>
 
 #include <cmath>
 #include <cstdio>
@@ -50,6 +51,7 @@ struct UiCache {
   uint32_t cooldown_s = 0;
   bool heater = false;
   bool fan = false;
+  int wifi_bars = -1;
   bool sensor_found = false;
   bool sensor_ok = false;
   std::string error;
@@ -116,6 +118,8 @@ void updateScreensaver() {
 }
 
 void drawModeBadge(DryerMode mode) {
+  constexpr int kBadgeX = 178;
+  constexpr int kBadgeW = 106;
   uint16_t bg = C_PANEL_2;
   uint16_t fg = C_SOFT;
   switch (mode) {
@@ -139,13 +143,39 @@ void drawModeBadge(DryerMode mode) {
     default:
       break;
   }
-  M5.Display.fillRect(196, 5, 114, 24, C_PANEL);
-  M5.Display.fillRoundRect(196, 5, 114, 24, 8, bg);
+  M5.Display.fillRect(kBadgeX, 5, kBadgeW, 24, C_PANEL);
+  M5.Display.fillRoundRect(kBadgeX, 5, kBadgeW, 24, 8, bg);
   M5.Display.setTextDatum(middle_center);
   setFontSmall();
   M5.Display.setTextColor(fg, bg);
-  M5.Display.drawString(dryerModeLabel(mode), 196 + 57, 5 + 12);
+  M5.Display.drawString(dryerModeLabel(mode), kBadgeX + kBadgeW / 2, 5 + 12);
   M5.Display.setTextDatum(top_left);
+}
+
+int wifiSignalBars() {
+  if (WiFi.status() != WL_CONNECTED) return 0;
+  const long rssi = WiFi.RSSI();
+  if (rssi >= -55) return 3;
+  if (rssi >= -70) return 2;
+  return 1;
+}
+
+void drawWifiIcon(int bars) {
+  constexpr int cx = 304;
+  constexpr int cy = 25;
+  M5.Display.fillRect(288, 4, 30, 26, C_PANEL);
+  if (bars <= 0) {
+    M5.Display.fillCircle(cx, cy, 2, C_MUTED);
+    M5.Display.fillArc(cx, cy, 4, 6, 225, 315, C_MUTED);
+    M5.Display.fillArc(cx, cy, 8, 10, 225, 315, C_MUTED);
+    M5.Display.fillArc(cx, cy, 12, 14, 225, 315, C_MUTED);
+    M5.Display.drawLine(cx - 8, cy - 12, cx + 8, cy + 2, C_DANGER);
+    return;
+  }
+  M5.Display.fillCircle(cx, cy, 2, C_ACCENT);
+  M5.Display.fillArc(cx, cy, 4, 6, 225, 315, C_ACCENT);
+  M5.Display.fillArc(cx, cy, 8, 10, 225, 315, bars >= 2 ? C_ACCENT : C_LINE);
+  M5.Display.fillArc(cx, cy, 12, 14, 225, 315, bars >= 3 ? C_ACCENT : C_LINE);
 }
 
 void drawTemperature(const DryerStatus &st) {
@@ -366,6 +396,7 @@ void drawOtaOverlay(bool arduino, const std::string &detail, int percent) {
 
 void drawDynamicAll(const DryerStatus &st) {
   drawModeBadge(st.mode);
+  drawWifiIcon(wifiSignalBars());
   drawTemperature(st);
   drawHumidity(st);
   drawProfile(st);
@@ -478,6 +509,7 @@ void uiBegin() {
   s_cache.cooldown_s = st.cooldown_s;
   s_cache.heater = st.heater_on;
   s_cache.fan = st.fan_on;
+  s_cache.wifi_bars = wifiSignalBars();
   s_cache.sensor_found = st.sensor_found;
   s_cache.sensor_ok = st.sensor_ok;
   s_cache.error = st.error;
@@ -551,6 +583,9 @@ void uiLoop() {
     s_prev_mode = st.mode;
   }
 
+  const int wifi_bars = wifiSignalBars();
+  if (wifi_bars != s_cache.wifi_bars) drawWifiIcon(wifi_bars);
+
   const std::string current_profile_name = profileName(st.profile_index);
   if (!s_cache.valid) {
     drawDynamicAll(st);
@@ -601,6 +636,7 @@ void uiLoop() {
   s_cache.cooldown_s = st.cooldown_s;
   s_cache.heater = st.heater_on;
   s_cache.fan = st.fan_on;
+  s_cache.wifi_bars = wifi_bars;
   s_cache.sensor_found = st.sensor_found;
   s_cache.sensor_ok = st.sensor_ok;
   s_cache.error = st.error;

@@ -145,6 +145,7 @@ Das 2,0&Prime;-Display zeigt:
 - gewähltes Profil, Zieltemperatur und Dauer
 - großes Status-Badge (`READY`, `DRYING`, `PAUSED`, `COOLING`, `DONE`, `ERROR`)
 - Fortschrittsbalken, Restzeit, Heizungs-/Lüfterstatus und Live-Meldungszeile
+- WLAN-Signal-Icon oben rechts im Header (Signalstärke bei Verbindung, durchgestrichen ohne Verbindung)
 - Tastenhinweise für den aktuellen Zustand
 
 Tastenfunktionen:
