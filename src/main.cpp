@@ -93,13 +93,19 @@ void loop() {
     ArduinoOTA.onStart([]() {
       Serial.println("[ota] ArduinoOTA update starting");
       logPrintf("ArduinoOTA Update gestartet");
+      otaArduinoBegin();
+    });
+    ArduinoOTA.onProgress([](unsigned int progress, unsigned int total) {
+      otaArduinoProgress(progress, total);
     });
     ArduinoOTA.onEnd([]() {
       Serial.println("[ota] ArduinoOTA update finished");
       logPrintf("ArduinoOTA Update beendet");
+      otaArduinoEnd();
     });
     ArduinoOTA.onError([](ota_error_t error) {
       Serial.printf("[ota] ArduinoOTA error %u\n", static_cast<unsigned>(error));
+      otaArduinoEnd();
     });
     ArduinoOTA.begin();
     s_ota_started = true;

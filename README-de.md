@@ -228,7 +228,7 @@ Der M5Stack Basic nutzt einen CP2104-USB-UART-Bridge. Den passenden COM-Port wä
 
 ### GitHub-OTA
 
-In der Web-UI unter **Firmware** auf **Nach Update suchen** klicken. Das Gerät lädt `firmware.json` und `firmware.bin` vom neuesten GitHub-Release, prüft die SHA-256-Prüfsumme und schreibt das App-Image in den inaktiven OTA-Slot. Ein laufender Trocknungszyklus wird für OTA-Updates abgelehnt; die Firmware bricht die Heizung zusätzlich ab, falls ein Update unerwartet startet.
+In der Web-UI unter **Firmware** auf **Nach Update suchen** klicken. Das Gerät lädt `firmware.json` und `firmware.bin` vom neuesten GitHub-Release, prüft die SHA-256-Prüfsumme und schreibt das App-Image in den inaktiven OTA-Slot. Ein laufender Trocknungszyklus wird für OTA-Updates abgelehnt; die Firmware bricht die Heizung zusätzlich ab, falls ein Update unerwartet startet. Der OTA-Fortschritt (Prozent, Fortschrittsbalken und Zielversion) wird während des gesamten Updates auf dem M5Stack-Display angezeigt – unabhängig davon, ob das Update über die Web-UI, das GitHub-OTA oder ArduinoOTA gestartet wurde.
 
 Das ArduinoOTA-Passwort ist standardmäßig `drybuddy`; vor dem Einsatz `OTA_PASSWORD` in `include/secrets.h` oder `include/config.h` ändern.
 

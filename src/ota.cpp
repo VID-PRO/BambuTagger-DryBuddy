@@ -41,6 +41,8 @@ enum OtaJob : uintptr_t {
 SemaphoreHandle_t s_mutex = nullptr;
 OtaState s_state;
 OtaJob s_current_job = OTA_JOB_CHECK;
+bool s_arduino_active = false;
+int s_arduino_percent = 0;
 
 char s_latest_version[32] = {0};
 char s_sha256[65] = {0};
@@ -521,11 +523,54 @@ bool otaStartCheck() { return startJob(OTA_JOB_CHECK); }
 bool otaStartUpdate() { return startJob(OTA_JOB_UPDATE); }
 
 bool otaUpdateInProgress() {
-  if (s_mutex == nullptr) return false;
+  if (s_mutex == nullptr) return s_arduino_active;
   lockState();
-  const bool updating = s_state.busy && s_current_job == OTA_JOB_UPDATE;
+  const bool updating = (s_state.busy && s_current_job == OTA_JOB_UPDATE) ||
+                        s_arduino_active;
   unlockState();
   return updating;
+}
+
+void otaArduinoBegin() {
+  if (s_mutex == nullptr) otaBegin();
+  lockState();
+  s_arduino_active = true;
+  s_arduino_percent = 0;
+  unlockState();
+}
+
+void otaArduinoProgress(unsigned int progress, unsigned int total) {
+  if (s_mutex == nullptr) otaBegin();
+  int pct = total > 0 ? static_cast<int>((static_cast<uint64_t>(progress) * 100ULL) / total) : 0;
+  if (pct < 0) pct = 0;
+  if (pct > 100) pct = 100;
+  lockState();
+  s_arduino_percent = pct;
+  unlockState();
+}
+
+void otaArduinoEnd() {
+  if (s_mutex == nullptr) return;
+  lockState();
+  s_arduino_active = false;
+  s_arduino_percent = 0;
+  unlockState();
+}
+
+bool otaArduinoActive() {
+  if (s_mutex == nullptr) return s_arduino_active;
+  lockState();
+  const bool active = s_arduino_active;
+  unlockState();
+  return active;
+}
+
+int otaArduinoPercent() {
+  if (s_mutex == nullptr) return s_arduino_percent;
+  lockState();
+  const int pct = s_arduino_percent;
+  unlockState();
+  return pct;
 }
 
 OtaState otaSnapshot() {

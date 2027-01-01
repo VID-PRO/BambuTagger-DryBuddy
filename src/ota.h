@@ -26,3 +26,12 @@ OtaState otaSnapshot();
 
 // True while an actual firmware update (not just a check) is running.
 bool otaUpdateInProgress();
+
+// ArduinoOTA progress hooks (called from the ArduinoOTA callbacks in loop()).
+// The display uses these together with otaUpdateInProgress() to show update
+// progress regardless of whether GitHub OTA or ArduinoOTA started the update.
+void otaArduinoBegin();
+void otaArduinoProgress(unsigned int progress, unsigned int total);
+void otaArduinoEnd();
+bool otaArduinoActive();
+int otaArduinoPercent();

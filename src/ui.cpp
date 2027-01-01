@@ -3,6 +3,7 @@
 #include "brand_logo.h"
 #include "config.h"
 #include "dryer.h"
+#include "ota.h"
 #include "settings.h"
 
 #include <Arduino.h>
@@ -59,6 +60,12 @@ bool s_bHoldConsumed = false;
 uint32_t s_last_ui_ms = 0;
 DryerMode s_prev_mode = DryerMode::Idle;
 bool s_have_prev_mode = false;
+
+// Full-screen OTA progress overlay (GitHub OTA and ArduinoOTA).
+bool s_ota_overlay_visible = false;
+int s_ota_overlay_pct = -1;
+bool s_ota_overlay_arduino = false;
+std::string s_ota_overlay_detail;
 
 void setFontSmall() { M5.Display.setFont(&fonts::Font2); }
 void setFontMedium() { M5.Display.setFont(&fonts::Font4); }
@@ -259,6 +266,53 @@ void drawStatic() {
   M5.Display.drawString("PROFILE", 176, 52);
 }
 
+void drawOtaOverlay(bool arduino, const std::string &detail, int percent) {
+  const int pct = percent < 0 ? 0 : (percent > 100 ? 100 : percent);
+  M5.Display.fillScreen(C_BG);
+  M5.Display.fillRect(0, 0, kWidth, 34, C_PANEL);
+  M5.Display.fillRect(0, 34, kWidth, 1, C_LINE);
+  M5.Display.pushImage(8, 8, kBrandLogoW, kBrandLogoH, kBrandLogo);
+  setFontSmall();
+  M5.Display.setTextColor(C_TEXT, C_PANEL);
+  M5.Display.drawString(arduino ? "ArduinoOTA" : "Firmware-Update", 102, 11);
+
+  M5.Display.fillRoundRect(10, 42, 300, 116, 12, C_PANEL);
+  setFontSmall();
+  M5.Display.setTextColor(C_MUTED, C_PANEL);
+  M5.Display.drawString(arduino ? "ARDUINO-OTA" : "GITHUB-OTA", 22, 52);
+  setFontMedium();
+  M5.Display.setTextColor(C_TEXT, C_PANEL);
+  M5.Display.drawString(arduino ? "Update wird empfangen..." : "Firmware wird geladen...", 22, 66);
+  setFontSmall();
+  M5.Display.setTextColor(C_SOFT, C_PANEL);
+  M5.Display.drawString(detail.c_str(), 22, 92);
+
+  M5.Display.fillRoundRect(22, 114, 276, 18, 9, C_PANEL_2);
+  if (pct > 0) {
+    int w = (276 * pct) / 100;
+    if (w < 18) w = 18;
+    if (w > 276) w = 276;
+    M5.Display.fillRoundRect(22, 114, w, 18, 9, C_ACCENT);
+  }
+
+  char pctBuf[16];
+  snprintf(pctBuf, sizeof(pctBuf), "%d %%", pct);
+  setFontMedium();
+  M5.Display.setTextColor(C_ACCENT, C_PANEL);
+  M5.Display.setTextDatum(top_center);
+  M5.Display.drawString(pctBuf, kWidth / 2, 138);
+  M5.Display.setTextDatum(top_left);
+
+  setFontSmall();
+  M5.Display.setTextColor(pct >= 99 ? C_ACCENT : C_WARN, C_BG);
+  M5.Display.setTextDatum(top_center);
+  M5.Display.drawString(pct >= 99 ? "Abschluss - Neustart..." : "Bitte nicht ausschalten",
+                        kWidth / 2, 180);
+  M5.Display.setTextColor(C_MUTED, C_BG);
+  M5.Display.drawString(arduino ? "Empfang ueber ArduinoOTA" : "Download von GitHub", kWidth / 2, 204);
+  M5.Display.setTextDatum(top_left);
+}
+
 void drawDynamicAll(const DryerStatus &st) {
   drawModeBadge(st.mode);
   drawTemperature(st);
@@ -367,6 +421,38 @@ void uiBegin() {
 }
 
 void uiLoop() {
+  if (otaUpdateInProgress()) {
+    const bool arduino = otaArduinoActive();
+    const OtaState os = otaSnapshot();
+    int pct = arduino ? otaArduinoPercent() : os.percent;
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    std::string detail;
+    if (arduino) {
+      detail = "Firmware wird per ArduinoOTA empfangen";
+    } else {
+      detail = os.latest_version.empty() ? "Update wird vorbereitet..."
+                                         : ("Ziel: v" + os.latest_version);
+    }
+    if (!s_ota_overlay_visible || s_ota_overlay_arduino != arduino ||
+        s_ota_overlay_pct != pct || s_ota_overlay_detail != detail) {
+      drawOtaOverlay(arduino, detail, pct);
+      s_ota_overlay_visible = true;
+      s_ota_overlay_arduino = arduino;
+      s_ota_overlay_pct = pct;
+      s_ota_overlay_detail = detail;
+    }
+    return;
+  }
+  if (s_ota_overlay_visible) {
+    s_ota_overlay_visible = false;
+    s_ota_overlay_pct = -1;
+    s_cache = UiCache();
+    drawStatic();
+    drawDynamicAll(dryerSnapshot());
+    return;
+  }
+
   handleButtons();
 
   const uint32_t now = millis();
