@@ -20,8 +20,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/web-overview.png"><img src="docs/screenshots/web-overview.png" alt="BambuTagger-DryBuddy web UI overview with status, temperature/humidity, heater/fan and drying progress" width="760"></a><br>
-  <sub><b>Web UI → Overview</b> – status, temperature/humidity, heater/fan and drying progress</sub>
+  <a href="docs/screenshots/display.png"><img src="docs/screenshots/display.png" alt="BambuTagger-DryBuddy display showing drying status, temperature, humidity, PETG profile, remaining time and progress in the 3D-printed case" width="720"></a><br>
+  <sub><b>DryBuddy display</b> – drying status, temperature/humidity, profile, remaining time, progress and Wi-Fi status in the 3D-printed case</sub>
 </p>
 
 **English** | [Deutsch](README-de.md)
@@ -178,6 +178,11 @@ After starting, the heater is controlled with a hysteresis of &minus;0.8&nbsp;&d
 - **Profiles:** edit name, target temperature and duration for all eight profiles.
 - **Settings:** Wi-Fi scan and credentials, MQTT broker settings, Home Assistant discovery prefix, speaker volume, sound test, screensaver timeouts (dim/sleep, 0 = never), reboot.
 - **Firmware:** system information, GitHub OTA check/update with progress and SHA-256 verification.
+
+<p align="center">
+  <a href="docs/screenshots/web-overview.png"><img src="docs/screenshots/web-overview.png" alt="BambuTagger-DryBuddy web UI overview with status, temperature/humidity, heater/fan and drying progress" width="760"></a><br>
+  <sub><b>Web UI → Overview</b> – status, temperature/humidity, heater/fan and drying progress</sub>
+</p>
 
 ---
 

@@ -20,8 +20,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/web-overview.png"><img src="docs/screenshots/web-overview.png" alt="BambuTagger-DryBuddy Web-UI-Übersicht mit Status, Temperatur/Feuchte, Heizung/Lüfter und Trocknungsfortschritt" width="760"></a><br>
-  <sub><b>Web UI → Übersicht</b> – Status, Temperatur/Feuchte, Heizung/Lüfter und Trocknungsfortschritt</sub>
+  <a href="docs/screenshots/display.png"><img src="docs/screenshots/display.png" alt="BambuTagger-DryBuddy Display mit Trocknungsstatus, Temperatur, Feuchte, PETG-Profil, Restzeit und Fortschritt im 3D-gedruckten Gehäuse" width="720"></a><br>
+  <sub><b>DryBuddy-Display</b> – Trocknungsstatus, Temperatur/Feuchte, Profil, Restzeit, Fortschritt und WLAN-Status im 3D-gedruckten Gehäuse</sub>
 </p>
 
 [English](README.md) | **Deutsch**
@@ -178,6 +178,11 @@ Nach dem Start wird die Heizung mit einer Hysterese von &minus;0,8&nbsp;&deg;C /
 - **Profile:** Name, Zieltemperatur und Dauer für alle acht Profile bearbeiten.
 - **Einstellungen:** WLAN-Scan und Zugangsdaten, MQTT-Broker, Home-Assistant-Discovery-Präfix, Lautstärke, Tontest, Screensaver-Zeiten (Dimmen/Schlafen, 0 = nie), Neustart.
 - **Firmware:** Systeminformationen, GitHub-OTA-Prüfung/-Update mit Fortschritt und SHA-256-Prüfung.
+
+<p align="center">
+  <a href="docs/screenshots/web-overview.png"><img src="docs/screenshots/web-overview.png" alt="BambuTagger-DryBuddy Web-UI-Übersicht mit Status, Temperatur/Feuchte, Heizung/Lüfter und Trocknungsfortschritt" width="760"></a><br>
+  <sub><b>Web UI → Übersicht</b> – Status, Temperatur/Feuchte, Heizung/Lüfter und Trocknungsfortschritt</sub>
+</p>
 
 ---
 
