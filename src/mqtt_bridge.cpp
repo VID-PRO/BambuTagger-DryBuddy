@@ -287,9 +287,9 @@ void mqttTask(void *arg) {
       const SensorSnapshot sen = sensorsSnapshot();
       char buf[96];
       const char *mode = dryerModeName(st.mode);
-      const char *profile = profileName(st.profile_index);
+      const std::string profile = profileName(st.profile_index);
       mqtt.publish(mode_topic.c_str(), mode, true);
-      mqtt.publish(profile_topic.c_str(), profile, true);
+      mqtt.publish(profile_topic.c_str(), profile.c_str(), true);
       mqtt.publish(heater_topic.c_str(), st.heater_on ? "ON" : "OFF", true);
       mqtt.publish(fan_topic.c_str(), st.fan_on ? "ON" : "OFF", true);
       mqtt.publish(error_topic.c_str(), st.error.c_str(), true);

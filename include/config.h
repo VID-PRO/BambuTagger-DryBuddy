@@ -53,7 +53,8 @@
 // ---------------------------------------------------------------------------
 // Drying control and safety
 // ---------------------------------------------------------------------------
-#define DRY_PROFILE_COUNT 5
+#define DRY_PROFILE_COUNT 8
+#define DRY_PROFILE_NAME_MAX 16
 #define DRY_MIN_TARGET_C 30.0f
 #define DRY_MAX_TARGET_C 70.0f
 #define DRY_HARD_MAX_TEMP_C 75.0f

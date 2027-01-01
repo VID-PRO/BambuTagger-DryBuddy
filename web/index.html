@@ -491,20 +491,20 @@ td .input{max-width:130px;padding:8px 10px}
             <div class="page-header-copy">
               <div class="eyebrow">Profile · Trocknung</div>
               <h1 class="page-title">Trocknungs<span class="accent">profile</span></h1>
-              <p class="page-lead">Zieltemperatur (30–70 °C) und Dauer (15–1440 min) je Material. Die Sicherheitsabschaltung bei 75 °C und der Lüfter-Nachlauf bleiben fest hinterlegt.</p>
+              <p class="page-lead">Name, Zieltemperatur (30-70 °C) und Dauer (15-1440 min) je Preset. Die Sicherheitsabschaltung bei 75 °C und der Lüfter-Nachlauf bleiben fest hinterlegt.</p>
             </div>
           </div>
           <div class="card">
             <div class="card-head">
               <div>
                 <div class="eyebrow">Materialien</div>
-                <h2 class="card-title">Fünf Trocknungsprofile</h2>
-                <p class="card-sub">Die Profile werden im Flash (NVS) gespeichert und gelten sofort für neue Trocknungszyklen.</p>
+                <h2 class="card-title">Acht Trocknungsprofile</h2>
+                <p class="card-sub">Name, Zieltemperatur und Dauer sind frei editierbar. Die Profile werden im Flash (NVS) gespeichert und gelten sofort für neue Trocknungszyklen.</p>
               </div>
             </div>
             <div style="overflow-x:auto">
               <table>
-                <thead><tr><th>Material</th><th>Zieltemperatur (°C)</th><th>Dauer (min)</th><th>Dauer (h:min)</th></tr></thead>
+                <thead><tr><th>Name</th><th>Zieltemperatur (°C)</th><th>Dauer (min)</th><th>Dauer (h:min)</th></tr></thead>
                 <tbody id="profilesBody"></tbody>
               </table>
             </div>
@@ -703,6 +703,7 @@ td .input{max-width:130px;padding:8px 10px}
 
 <script>
 const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ROUTES = ['overview', 'profiles', 'settings', 'firmware'];
 const state = { status: null, profiles: [], settings: null, otaBusy: false };
 
@@ -815,11 +816,12 @@ function renderStatus() {
   $('pvFan').textContent = 'F:' + (s.fan_on ? 'ON' : 'OFF');
 
   const sel = $('profileSelect');
-  if (sel.options.length === state.profiles.length && sel.dataset.loaded === '1') {
-    if (s.mode === 'idle' || s.mode === 'done' || s.mode === 'error') sel.value = String(s.profile_index);
-  } else {
-    sel.innerHTML = state.profiles.map((p, i) => `<option value="${i}">${p.name} — ${p.target_c} °C / ${p.duration_min} min</option>`).join('');
-    sel.dataset.loaded = '1';
+  const profileSig = state.profiles.map((p) => `${p.name}|${p.target_c}|${p.duration_min}`).join('\n');
+  if (sel.dataset.sig !== profileSig) {
+    sel.innerHTML = state.profiles.map((p, i) => `<option value="${i}">${esc(p.name)} - ${Number(p.target_c).toFixed(0)} °C / ${p.duration_min} min</option>`).join('');
+    sel.dataset.sig = profileSig;
+    sel.value = String(s.profile_index);
+  } else if (s.mode === 'idle' || s.mode === 'done' || s.mode === 'error') {
     sel.value = String(s.profile_index);
   }
   $('btnStart').disabled = !(s.mode === 'idle' || s.mode === 'done');
@@ -867,7 +869,7 @@ async function control(action, extra = {}) {
 }
 function buildProfiles(profiles) {
   $('profilesBody').innerHTML = profiles.map((p, i) => `<tr>
-    <td><b>${p.name}</b></td>
+    <td><input class="input" type="text" id="p_n_${i}" maxlength="16" value="${esc(p.name)}"></td>
     <td><input class="input" type="number" id="p_t_${i}" min="30" max="70" step="1" value="${Number(p.target_c).toFixed(0)}"></td>
     <td><input class="input" type="number" id="p_m_${i}" min="15" max="1440" step="5" value="${p.duration_min}"></td>
     <td id="p_h_${i}">${Math.floor(p.duration_min / 60)}:${String(p.duration_min % 60).padStart(2, '0')} h</td>
@@ -882,6 +884,7 @@ async function loadProfiles() {
 }
 async function saveProfiles() {
   const profiles = state.profiles.map((p, i) => ({
+    name: $('p_n_' + i).value.trim(),
     target_c: Number($('p_t_' + i).value),
     duration_min: Math.round(Number($('p_m_' + i).value)),
   }));

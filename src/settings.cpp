@@ -14,9 +14,22 @@ SemaphoreHandle_t s_mutex = nullptr;
 DrySettings s_settings;
 bool s_loaded = false;
 
-const char *const kProfileNames[DRY_PROFILE_COUNT] = {"PLA", "PETG", "ABS", "TPU", "PA"};
-const float kDefaultTargets[DRY_PROFILE_COUNT] = {45.0f, 55.0f, 65.0f, 45.0f, 70.0f};
-const uint16_t kDefaultDurations[DRY_PROFILE_COUNT] = {240, 360, 360, 240, 480};
+const char *const kProfileNames[DRY_PROFILE_COUNT] = {"PLA", "PETG", "ABS", "TPU", "PA", "PC", "ASA", "PVA"};
+const float kDefaultTargets[DRY_PROFILE_COUNT] = {45.0f, 55.0f, 65.0f, 45.0f, 70.0f, 70.0f, 65.0f, 45.0f};
+const uint16_t kDefaultDurations[DRY_PROFILE_COUNT] = {240, 360, 360, 240, 480, 360, 360, 240};
+
+std::string trimProfileName(const std::string &name) {
+  size_t a = 0, b = name.size();
+  while (a < b && (name[a] == ' ' || name[a] == '\t' || name[a] == '\r' || name[a] == '\n')) a++;
+  while (b > a && (name[b - 1] == ' ' || name[b - 1] == '\t' || name[b - 1] == '\r' || name[b - 1] == '\n')) b--;
+  return name.substr(a, b - a);
+}
+
+std::string cleanProfileName(const std::string &name, const char *fallback) {
+  const std::string trimmed = trimProfileName(name);
+  if (!profileNameValid(trimmed)) return std::string(fallback);
+  return trimmed;
+}
 
 std::string prefToString(Preferences &prefs, const char *key, const char *fallback) {
   if (!prefs.isKey(key)) return std::string(fallback ? fallback : "");
@@ -36,8 +49,24 @@ std::string cleanDiscoveryPrefix(std::string prefix) {
 
 }  // namespace
 
-const char *profileName(uint8_t index) {
-  return index < DRY_PROFILE_COUNT ? kProfileNames[index] : "?";
+bool profileNameValid(const std::string &name) {
+  const std::string trimmed = trimProfileName(name);
+  if (trimmed.empty() || trimmed.size() > DRY_PROFILE_NAME_MAX) return false;
+  for (char ch : trimmed) {
+    const unsigned char c = static_cast<unsigned char>(ch);
+    if (c < 0x20 || c == 0x7f) return false;
+  }
+  return true;
+}
+
+std::string profileName(uint8_t index) {
+  if (index >= DRY_PROFILE_COUNT) return "?";
+  std::string name;
+  if (s_mutex != nullptr) xSemaphoreTake(s_mutex, portMAX_DELAY);
+  name = s_settings.profiles[index].name;
+  if (s_mutex != nullptr) xSemaphoreGive(s_mutex);
+  if (name.empty()) name = kProfileNames[index];
+  return name;
 }
 
 bool profileTargetValid(float target_c) {
@@ -50,6 +79,7 @@ bool profileDurationValid(uint16_t duration_min) {
 
 void settingsDefaultProfiles(DryProfile out[DRY_PROFILE_COUNT]) {
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
+    out[i].name = kProfileNames[i];
     out[i].target_c = kDefaultTargets[i];
     out[i].duration_min = kDefaultDurations[i];
   }
@@ -85,9 +115,14 @@ void settingsBegin() {
 
   settingsDefaultProfiles(loaded.profiles);
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
-    char kt[12], km[12];
+    char kt[12], km[12], kn[12];
     snprintf(kt, sizeof(kt), "p%u_t", i);
     snprintf(km, sizeof(km), "p%u_m", i);
+    snprintf(kn, sizeof(kn), "p%u_n", i);
+    if (prefs.isKey(kn)) {
+      const std::string stored = prefToString(prefs, kn, "");
+      if (profileNameValid(stored)) loaded.profiles[i].name = cleanProfileName(stored, kProfileNames[i]);
+    }
     if (prefs.isKey(kt)) {
       const float t = prefs.getFloat(kt, loaded.profiles[i].target_c);
       if (profileTargetValid(t)) loaded.profiles[i].target_c = t;
@@ -111,7 +146,7 @@ void settingsBegin() {
                 loaded.mqtt_host.empty() ? "(disabled)" : loaded.mqtt_host.c_str(),
                 static_cast<unsigned>(loaded.mqtt_port), static_cast<unsigned>(loaded.volume));
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
-    Serial.printf("%s=%.0fC/%umin%s", profileName(i), loaded.profiles[i].target_c,
+    Serial.printf("%s=%.0fC/%umin%s", loaded.profiles[i].name.c_str(), loaded.profiles[i].target_c,
                   static_cast<unsigned>(loaded.profiles[i].duration_min),
                   i + 1 < DRY_PROFILE_COUNT ? ", " : "\n");
   }
@@ -140,6 +175,7 @@ bool settingsSave(const DrySettings &settings) {
     next.sleep_timeout_min = DRY_SLEEP_TIMEOUT_DEFAULT_MIN;
   }
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
+    next.profiles[i].name = cleanProfileName(next.profiles[i].name, kProfileNames[i]);
     if (!profileTargetValid(next.profiles[i].target_c)) {
       next.profiles[i].target_c = kDefaultTargets[i];
     }
@@ -164,9 +200,11 @@ bool settingsSave(const DrySettings &settings) {
   prefs.putUShort("dim_min", next.dim_timeout_min);
   prefs.putUShort("sleep_min", next.sleep_timeout_min);
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
-    char kt[12], km[12];
+    char kt[12], km[12], kn[12];
     snprintf(kt, sizeof(kt), "p%u_t", i);
     snprintf(km, sizeof(km), "p%u_m", i);
+    snprintf(kn, sizeof(kn), "p%u_n", i);
+    prefs.putString(kn, next.profiles[i].name.c_str());
     prefs.putFloat(kt, next.profiles[i].target_c);
     prefs.putUShort(km, next.profiles[i].duration_min);
   }
@@ -187,6 +225,7 @@ bool settingsSaveProfiles(const DryProfile profiles[DRY_PROFILE_COUNT]) {
   DryProfile validated[DRY_PROFILE_COUNT];
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
     validated[i] = profiles[i];
+    validated[i].name = cleanProfileName(validated[i].name, kProfileNames[i]);
     if (!profileTargetValid(validated[i].target_c)) validated[i].target_c = kDefaultTargets[i];
     if (!profileDurationValid(validated[i].duration_min)) validated[i].duration_min = kDefaultDurations[i];
   }
@@ -197,9 +236,11 @@ bool settingsSaveProfiles(const DryProfile profiles[DRY_PROFILE_COUNT]) {
     return false;
   }
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
-    char kt[12], km[12];
+    char kt[12], km[12], kn[12];
     snprintf(kt, sizeof(kt), "p%u_t", i);
     snprintf(km, sizeof(km), "p%u_m", i);
+    snprintf(kn, sizeof(kn), "p%u_n", i);
+    prefs.putString(kn, validated[i].name.c_str());
     prefs.putFloat(kt, validated[i].target_c);
     prefs.putUShort(km, validated[i].duration_min);
   }

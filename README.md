@@ -52,7 +52,7 @@ It reads a temperature/humidity sensor on the Grove port, controls a heater rela
 | Climate sensor | Auto-detection on Grove Port A (I&sup2;C): BME280 (0x76/0x77), SHT31/SHT35, SHT40/SHT41/SHT45 (0x44/0x45), SHT21/Si7021 (0x40), AHT20/AHT21 (0x38) |
 | Heater output | Relay/SSR control on GPIO26 (Grove Port B or M5-Bus), active high, fail-safe off at boot |
 | Fan output | Fan control on GPIO16 (Grove Port C or M5-Bus), active high, runs during drying and for a 120 s cooldown |
-| Drying profiles | Five presets (PLA, PETG, ABS, TPU, PA), target temperature and duration editable in the web UI |
+| Drying profiles | Eight presets (PLA, PETG, ABS, TPU, PA, PC, ASA, PVA), name, target temperature and duration editable in the web UI |
 | Web UI | Dark BambuTagger interface: overview/control, profiles, settings, live log and firmware update |
 | Network | 2.4 GHz Wi-Fi, setup AP fallback with captive DNS, mDNS (`bambutagger-drybuddy.local`), ArduinoOTA and GitHub OTA |
 | MQTT | Optional MQTT broker (plain TCP 1883), Home Assistant MQTT Discovery for sensors and heater/fan binary sensors, command topic |
@@ -118,7 +118,7 @@ The firmware provides the following software safeguards, but they are **not a su
 
 ## Drying profiles
 
-Default profiles (editable in the web UI; limits: 30&ndash;70&nbsp;&deg;C, 15&ndash;1440 min):
+Eight default profiles (name up to 16 characters, target temperature and duration editable in the web UI; limits: 30&ndash;70&nbsp;&deg;C, 15&ndash;1440 min):
 
 | Profile | Target temperature | Duration |
 | --- | --- | --- |
@@ -127,6 +127,9 @@ Default profiles (editable in the web UI; limits: 30&ndash;70&nbsp;&deg;C, 15&nd
 | ABS | 65&nbsp;&deg;C | 6:00 h |
 | TPU | 45&nbsp;&deg;C | 4:00 h |
 | PA | 70&nbsp;&deg;C | 8:00 h |
+| PC | 70&nbsp;&deg;C | 6:00 h |
+| ASA | 65&nbsp;&deg;C | 6:00 h |
+| PVA | 45&nbsp;&deg;C | 4:00 h |
 
 The profiles are starting points. Always follow the filament manufacturer's drying recommendations and make sure the heater/box is rated for the selected temperature.
 
@@ -170,7 +173,7 @@ After starting, the heater is controlled with a hysteresis of &minus;0.8&nbsp;&d
 ### Web UI pages
 
 - **Overview:** status, big temperature/humidity cards, heater/fan pills, profile selector, progress, start/pause/resume/stop/acknowledge, target &plusmn;1&nbsp;&deg;C, live log.
-- **Profiles:** edit target temperature and duration for all five profiles.
+- **Profiles:** edit name, target temperature and duration for all eight profiles.
 - **Settings:** Wi-Fi scan and credentials, MQTT broker settings, Home Assistant discovery prefix, speaker volume, sound test, screensaver timeouts (dim/sleep, 0 = never), reboot.
 - **Firmware:** system information, GitHub OTA check/update with progress and SHA-256 verification.
 
@@ -190,7 +193,7 @@ Topics use the device suffix `mac6` (last 24 bits of the ESP32 MAC, lower-case h
 | `drybuddy/<mac6>/target_temperature` | out | active target temperature in &deg;C |
 | `drybuddy/<mac6>/remaining_s` | out | remaining drying time in seconds |
 | `drybuddy/<mac6>/mode` | out | `idle`, `running`, `paused`, `cooldown`, `done`, `error` |
-| `drybuddy/<mac6>/profile` | out | `PLA`, `PETG`, `ABS`, `TPU`, `PA` |
+| `drybuddy/<mac6>/profile` | out | current profile name (default: `PLA` &hellip; `PVA`) |
 | `drybuddy/<mac6>/heater` | out | `ON` / `OFF` |
 | `drybuddy/<mac6>/fan` | out | `ON` / `OFF` |
 | `drybuddy/<mac6>/error` | out | current error text (empty when none) |
@@ -199,9 +202,9 @@ Topics use the device suffix `mac6` (last 24 bits of the ESP32 MAC, lower-case h
 Command payloads:
 
 - `start` &ndash; start current profile
-- `start 0` &ndash; `start 4` &ndash; start with profile index 0&ndash;4
+- `start 0` &ndash; `start 7` &ndash; start with profile index 0&ndash;7
 - `pause`, `resume`, `stop`, `ack`
-- `profile 0` &ndash; `profile 4` &ndash; select profile while idle/done
+- `profile 0` &ndash; `profile 7` &ndash; select profile while idle/done
 - `temp 55` &ndash; set target temperature while running/paused (clamped to 30&ndash;70&nbsp;&deg;C)
 
 Home Assistant MQTT Discovery publishes sensors for temperature, humidity, target temperature, remaining time, mode, profile and error, plus binary sensors for heater and fan. The discovery topic prefix defaults to `homeassistant` and can be changed in the settings.
@@ -244,7 +247,7 @@ The built-in web server exposes a JSON API used by the UI:
 | --- | --- | --- |
 | `/api/status` | GET | full device, sensor, dryer, profile and MQTT status |
 | `/api/control` | POST | `{ "action": "start" \| "pause" \| "resume" \| "stop" \| "ack" \| "select" \| "adjust_target" \| "set_target", ... }` |
-| `/api/profiles` | GET/POST | read or replace the five profiles |
+| `/api/profiles` | GET/POST | read or replace the eight profiles (name, target temperature, duration) |
 | `/api/settings` | GET/POST | Wi-Fi, MQTT, discovery prefix, volume, screensaver timeouts (`dim_timeout_min`, `sleep_timeout_min`) |
 | `/api/wifi/scan` | POST | scan 2.4 GHz networks |
 | `/api/audio/test` | POST | play a test sound |

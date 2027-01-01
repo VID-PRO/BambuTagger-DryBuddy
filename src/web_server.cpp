@@ -126,7 +126,7 @@ void handleStatus() {
   JsonArray profiles = doc.createNestedArray("profiles");
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
     JsonObject p = profiles.createNestedObject();
-    p["name"] = profileName(i);
+    p["name"] = cfg.profiles[i].name;
     p["target_c"] = cfg.profiles[i].target_c;
     p["duration_min"] = cfg.profiles[i].duration_min;
   }
@@ -204,7 +204,7 @@ void handleControl() {
 
 void handleProfilesGet() {
   const DrySettings cfg = settingsGet();
-  DynamicJsonDocument doc(1024);
+  DynamicJsonDocument doc(2048);
   doc["ok"] = true;
   doc["min_target_c"] = DRY_MIN_TARGET_C;
   doc["max_target_c"] = DRY_MAX_TARGET_C;
@@ -213,7 +213,7 @@ void handleProfilesGet() {
   JsonArray profiles = doc.createNestedArray("profiles");
   for (uint8_t i = 0; i < DRY_PROFILE_COUNT; i++) {
     JsonObject p = profiles.createNestedObject();
-    p["name"] = profileName(i);
+    p["name"] = cfg.profiles[i].name;
     p["target_c"] = cfg.profiles[i].target_c;
     p["duration_min"] = cfg.profiles[i].duration_min;
   }
@@ -225,7 +225,7 @@ void handleProfilesPost() {
     sendError(400, "JSON body missing");
     return;
   }
-  DynamicJsonDocument in(1024);
+  DynamicJsonDocument in(2048);
   const DeserializationError err = deserializeJson(in, s_server.arg("plain"));
   if (err || !in.is<JsonObject>()) {
     sendError(400, "Invalid JSON");
@@ -233,7 +233,9 @@ void handleProfilesPost() {
   }
   JsonArray arr = in["profiles"].as<JsonArray>();
   if (arr.isNull() || arr.size() != DRY_PROFILE_COUNT) {
-    sendError(400, "Genau 5 Profile erwartet");
+    char msg[64];
+    snprintf(msg, sizeof(msg), "Genau %u Profile erwartet", static_cast<unsigned>(DRY_PROFILE_COUNT));
+    sendError(400, msg);
     return;
   }
   DryProfile next[DRY_PROFILE_COUNT];
@@ -241,6 +243,18 @@ void handleProfilesPost() {
     JsonObject p = arr[i].as<JsonObject>();
     if (p.isNull()) {
       sendError(400, "Ungueltiges Profil");
+      return;
+    }
+    if (!p["name"].is<const char *>()) {
+      sendError(400, "Profilname fehlt");
+      return;
+    }
+    const char *name = p["name"].as<const char *>();
+    if (name == nullptr || !profileNameValid(name)) {
+      char msg[96];
+      snprintf(msg, sizeof(msg), "Profilname muss 1 bis %u Zeichen haben (ohne Steuerzeichen)",
+               static_cast<unsigned>(DRY_PROFILE_NAME_MAX));
+      sendError(400, msg);
       return;
     }
     const float target = p["target_c"] | NAN;
@@ -253,6 +267,10 @@ void handleProfilesPost() {
       sendError(400, "Dauer muss zwischen 15 und 1440 Minuten liegen");
       return;
     }
+    std::string cleanName(name);
+    while (!cleanName.empty() && (cleanName.front() == ' ' || cleanName.front() == '\t')) cleanName.erase(cleanName.begin());
+    while (!cleanName.empty() && (cleanName.back() == ' ' || cleanName.back() == '\t')) cleanName.pop_back();
+    next[i].name = cleanName;
     next[i].target_c = roundf(target);
     next[i].duration_min = static_cast<uint16_t>(duration);
   }

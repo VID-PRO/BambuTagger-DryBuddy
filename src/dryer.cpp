@@ -346,7 +346,8 @@ bool dryerRequestStart(int profile_index) {
   const float started_target = rt.target_temp_c;
   const uint16_t started_duration = rt.duration_min;
   unlockRuntime();
-  logPrintf("Trocknung gestartet: %s, %.0fC, %umin", profileName(started_idx),
+  const std::string started_name = profileName(started_idx);
+  logPrintf("Trocknung gestartet: %s, %.0fC, %umin", started_name.c_str(),
             started_target, static_cast<unsigned>(started_duration));
   return true;
 }

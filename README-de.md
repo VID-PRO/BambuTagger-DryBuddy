@@ -52,7 +52,7 @@ Das Gerät liest einen Temperatur-/Feuchtesensor am Grove-Port, schaltet ein Hei
 | Klimasensor | Automatische Erkennung am Grove-Port A (I&sup2;C): BME280 (0x76/0x77), SHT31/SHT35, SHT40/SHT41/SHT45 (0x44/0x45), SHT21/Si7021 (0x40), AHT20/AHT21 (0x38) |
 | Heizungsausgang | Relais-/SSR-Ansteuerung auf GPIO26 (Grove-Port B oder M5-Bus), aktiv High, beim Boot sicher aus |
 | Lüfterausgang | Lüftersteuerung auf GPIO16 (Grove-Port C oder M5-Bus), aktiv High, läuft während der Trocknung und 120 s Nachlauf |
-| Trocknungsprofile | Fünf Profile (PLA, PETG, ABS, TPU, PA), Zieltemperatur und Dauer in der Weboberfläche editierbar |
+| Trocknungsprofile | Acht Profile (PLA, PETG, ABS, TPU, PA, PC, ASA, PVA), Name, Zieltemperatur und Dauer in der Weboberfläche editierbar |
 | Web-UI | Dunkle BambuTagger-Oberfläche: Übersicht/Steuerung, Profile, Einstellungen, Live-Log und Firmware-Update |
 | Netzwerk | 2,4-GHz-WLAN, Setup-AP-Fallback mit Captive-DNS, mDNS (`bambutagger-drybuddy.local`), ArduinoOTA und GitHub-OTA |
 | MQTT | Optionaler MQTT-Broker (TCP 1883), Home-Assistant-MQTT-Discovery für Sensoren sowie Heizung/Lüfter, Kommando-Topic |
@@ -118,7 +118,7 @@ Die Firmware bietet folgende Software-Schutzfunktionen, die aber **kein zertifiz
 
 ## Trocknungsprofile
 
-Standardprofile (in der Weboberfläche editierbar; Grenzen: 30&ndash;70&nbsp;&deg;C, 15&ndash;1440 min):
+Acht Standardprofile (Name bis 16 Zeichen, Zieltemperatur und Dauer in der Weboberfläche editierbar; Grenzen: 30&ndash;70&nbsp;&deg;C, 15&ndash;1440 min):
 
 | Profil | Zieltemperatur | Dauer |
 | --- | --- | --- |
@@ -127,6 +127,9 @@ Standardprofile (in der Weboberfläche editierbar; Grenzen: 30&ndash;70&nbsp;&de
 | ABS | 65&nbsp;&deg;C | 6:00 h |
 | TPU | 45&nbsp;&deg;C | 4:00 h |
 | PA | 70&nbsp;&deg;C | 8:00 h |
+| PC | 70&nbsp;&deg;C | 6:00 h |
+| ASA | 65&nbsp;&deg;C | 6:00 h |
+| PVA | 45&nbsp;&deg;C | 4:00 h |
 
 Die Profile sind Startwerte. Immer die Trocknungsempfehlungen des Filamentherstellers beachten und sicherstellen, dass Heizung/Box für die gewählte Temperatur geeignet sind.
 
@@ -170,7 +173,7 @@ Nach dem Start wird die Heizung mit einer Hysterese von &minus;0,8&nbsp;&deg;C /
 ### Seiten der Web-UI
 
 - **Übersicht:** Status, große Temperatur-/Feuchte-Karten, Heizungs-/Lüfter-Pills, Profilauswahl, Fortschritt, Start/Pause/Fortsetzen/Stopp/Quittieren, Ziel &plusmn;1&nbsp;&deg;C, Live-Log.
-- **Profile:** Zieltemperatur und Dauer für alle fünf Profile bearbeiten.
+- **Profile:** Name, Zieltemperatur und Dauer für alle acht Profile bearbeiten.
 - **Einstellungen:** WLAN-Scan und Zugangsdaten, MQTT-Broker, Home-Assistant-Discovery-Präfix, Lautstärke, Tontest, Screensaver-Zeiten (Dimmen/Schlafen, 0 = nie), Neustart.
 - **Firmware:** Systeminformationen, GitHub-OTA-Prüfung/-Update mit Fortschritt und SHA-256-Prüfung.
 
@@ -190,7 +193,7 @@ Die Topics verwenden das Gerätekürzel `mac6` (die letzten 24 Bit der ESP32-MAC
 | `drybuddy/<mac6>/target_temperature` | out | aktive Zieltemperatur in &deg;C |
 | `drybuddy/<mac6>/remaining_s` | out | verbleibende Trocknungszeit in Sekunden |
 | `drybuddy/<mac6>/mode` | out | `idle`, `running`, `paused`, `cooldown`, `done`, `error` |
-| `drybuddy/<mac6>/profile` | out | `PLA`, `PETG`, `ABS`, `TPU`, `PA` |
+| `drybuddy/<mac6>/profile` | out | aktueller Profilname (Standard: `PLA` &hellip; `PVA`) |
 | `drybuddy/<mac6>/heater` | out | `ON` / `OFF` |
 | `drybuddy/<mac6>/fan` | out | `ON` / `OFF` |
 | `drybuddy/<mac6>/error` | out | aktueller Fehlertext (leer, wenn keiner) |
@@ -199,9 +202,9 @@ Die Topics verwenden das Gerätekürzel `mac6` (die letzten 24 Bit der ESP32-MAC
 Befehle:
 
 - `start` &ndash; Start mit aktuellem Profil
-- `start 0` &ndash; `start 4` &ndash; Start mit Profilindex 0&ndash;4
+- `start 0` &ndash; `start 7` &ndash; Start mit Profilindex 0&ndash;7
 - `pause`, `resume`, `stop`, `ack`
-- `profile 0` &ndash; `profile 4` &ndash; Profil wählen (nur im Zustand Idle/Done)
+- `profile 0` &ndash; `profile 7` &ndash; Profil wählen (nur im Zustand Idle/Done)
 - `temp 55` &ndash; Zieltemperatur setzen (nur während Running/Paused, begrenzt auf 30&ndash;70&nbsp;&deg;C)
 
 Home-Assistant-MQTT-Discovery veröffentlicht Sensoren für Temperatur, Luftfeuchtigkeit, Zieltemperatur, Restzeit, Modus, Profil und Fehler sowie Binärsensoren für Heizung und Lüfter. Das Discovery-Präfix ist standardmäßig `homeassistant` und in den Einstellungen änderbar.
@@ -244,7 +247,7 @@ Der integrierte Webserver stellt eine JSON-API bereit, die von der UI genutzt wi
 | --- | --- | --- |
 | `/api/status` | GET | vollständiger Geräte-, Sensor-, Trockner-, Profil- und MQTT-Status |
 | `/api/control` | POST | `{ "action": "start" \| "pause" \| "resume" \| "stop" \| "ack" \| "select" \| "adjust_target" \| "set_target", ... }` |
-| `/api/profiles` | GET/POST | die fünf Profile lesen oder ersetzen |
+| `/api/profiles` | GET/POST | die acht Profile (Name, Zieltemperatur, Dauer) lesen oder ersetzen |
 | `/api/settings` | GET/POST | WLAN, MQTT, Discovery-Präfix, Lautstärke, Screensaver-Zeiten (`dim_timeout_min`, `sleep_timeout_min`) |
 | `/api/wifi/scan` | POST | 2,4-GHz-Netze scannen |
 | `/api/audio/test` | POST | Testton abspielen |

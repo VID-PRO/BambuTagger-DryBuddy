@@ -40,6 +40,7 @@ struct UiCache {
   bool valid = false;
   DryerMode mode = DryerMode::Idle;
   uint8_t profile = 0;
+  std::string profile_name;
   int temp_tenths = 0;
   int hum_tenths = 0;
   int target_tenths = 0;
@@ -179,9 +180,16 @@ void drawHumidity(const DryerStatus &st) {
 
 void drawProfile(const DryerStatus &st) {
   M5.Display.fillRect(172, 68, 132, 38, C_PANEL);
-  setFontMedium();
-  M5.Display.setTextColor(C_ACCENT, C_PANEL);
-  M5.Display.drawString(profileName(st.profile_index), 174, 72);
+  const std::string name = profileName(st.profile_index);
+  if (name.size() <= 7) {
+    setFontMedium();
+    M5.Display.setTextColor(C_ACCENT, C_PANEL);
+    M5.Display.drawString(name.c_str(), 174, 72);
+  } else {
+    setFontSmall();
+    M5.Display.setTextColor(C_ACCENT, C_PANEL);
+    M5.Display.drawString(name.c_str(), 174, 78);
+  }
 
   M5.Display.fillRect(172, 106, 132, 44, C_PANEL);
   char buf[32];
@@ -460,6 +468,7 @@ void uiBegin() {
   s_cache.valid = true;
   s_cache.mode = st.mode;
   s_cache.profile = st.profile_index;
+  s_cache.profile_name = profileName(st.profile_index);
   s_cache.temp_tenths = static_cast<int>(lroundf(st.temperature_c * 10.0f));
   s_cache.hum_tenths = static_cast<int>(lroundf(st.humidity_pct * 10.0f));
   s_cache.target_tenths = static_cast<int>(lroundf(st.target_temp_c * 10.0f));
@@ -542,6 +551,7 @@ void uiLoop() {
     s_prev_mode = st.mode;
   }
 
+  const std::string current_profile_name = profileName(st.profile_index);
   if (!s_cache.valid) {
     drawDynamicAll(st);
     s_cache.valid = true;
@@ -558,8 +568,8 @@ void uiLoop() {
     }
 
     const int target_tenths = static_cast<int>(lroundf(st.target_temp_c * 10.0f));
-    if (st.profile_index != s_cache.profile || target_tenths != s_cache.target_tenths ||
-        st.duration_min != s_cache.duration) {
+    if (st.profile_index != s_cache.profile || current_profile_name != s_cache.profile_name ||
+        target_tenths != s_cache.target_tenths || st.duration_min != s_cache.duration) {
       drawProfile(st);
     }
 
@@ -581,6 +591,7 @@ void uiLoop() {
 
   s_cache.mode = st.mode;
   s_cache.profile = st.profile_index;
+  s_cache.profile_name = current_profile_name;
   s_cache.temp_tenths = static_cast<int>(lroundf(st.temperature_c * 10.0f));
   s_cache.hum_tenths = static_cast<int>(lroundf(st.humidity_pct * 10.0f));
   s_cache.target_tenths = static_cast<int>(lroundf(st.target_temp_c * 10.0f));

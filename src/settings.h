@@ -6,6 +6,7 @@
 #include "config.h"
 
 struct DryProfile {
+  std::string name;
   float target_c = 45.0f;
   uint16_t duration_min = 240;
 };
@@ -39,4 +40,5 @@ bool settingsSaveProfiles(const DryProfile profiles[DRY_PROFILE_COUNT]);
 void settingsDefaultProfiles(DryProfile out[DRY_PROFILE_COUNT]);
 bool profileTargetValid(float target_c);
 bool profileDurationValid(uint16_t duration_min);
-const char *profileName(uint8_t index);
+bool profileNameValid(const std::string &name);
+std::string profileName(uint8_t index);
