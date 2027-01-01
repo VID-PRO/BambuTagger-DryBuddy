@@ -163,6 +163,7 @@ int wifiSignalBars() {
 }
 
 void drawWifiIcon(int bars) {
+  s_cache.wifi_bars = bars;  // remember exactly what was drawn (avoids stale icon)
   constexpr int cx = 304;
   constexpr int cy = 25;
   M5.Display.fillRect(288, 4, 30, 26, C_PANEL);
@@ -174,10 +175,12 @@ void drawWifiIcon(int bars) {
     M5.Display.drawLine(cx - 8, cy - 12, cx + 8, cy + 2, C_DANGER);
     return;
   }
-  M5.Display.fillCircle(cx, cy, 2, C_ACCENT);
-  M5.Display.fillArc(cx, cy, 4, 6, 225, 315, C_ACCENT);
-  M5.Display.fillArc(cx, cy, 8, 10, 225, 315, bars >= 2 ? C_ACCENT : C_LINE);
-  M5.Display.fillArc(cx, cy, 12, 14, 225, 315, bars >= 3 ? C_ACCENT : C_LINE);
+  // Strong/normal signal is accent green; weak signal is amber (never grey).
+  const uint16_t color = bars >= 2 ? C_ACCENT : C_WARN;
+  M5.Display.fillCircle(cx, cy, 2, color);
+  M5.Display.fillArc(cx, cy, 4, 6, 225, 315, color);
+  M5.Display.fillArc(cx, cy, 8, 10, 225, 315, color);
+  M5.Display.fillArc(cx, cy, 12, 14, 225, 315, color);
 }
 
 void drawTemperature(const DryerStatus &st) {
@@ -536,7 +539,6 @@ void uiBegin() {
   s_cache.cooldown_s = st.cooldown_s;
   s_cache.heater = st.heater_on;
   s_cache.fan = st.fan_on;
-  s_cache.wifi_bars = wifiSignalBars();
   s_cache.sensor_found = st.sensor_found;
   s_cache.sensor_ok = st.sensor_ok;
   s_cache.error = st.error;
@@ -667,7 +669,6 @@ void uiLoop() {
   s_cache.cooldown_s = st.cooldown_s;
   s_cache.heater = st.heater_on;
   s_cache.fan = st.fan_on;
-  s_cache.wifi_bars = wifi_bars;
   s_cache.sensor_found = st.sensor_found;
   s_cache.sensor_ok = st.sensor_ok;
   s_cache.error = st.error;
