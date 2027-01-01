@@ -57,7 +57,7 @@ void setup() {
   cfg.output_power = true;
   cfg.clear_display = true;
   M5.begin(cfg);
-  M5.Display.setRotation(1);
+  M5.Display.setRotation(0);
   M5.Display.setBrightness(120);
 
   sensorsBegin();

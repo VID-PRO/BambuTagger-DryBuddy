@@ -332,7 +332,7 @@ void handleButtons() {
 }  // namespace
 
 void uiBegin() {
-  M5.Display.setRotation(1);
+  M5.Display.setRotation(0);
   M5.Display.setBrightness(120);
   M5.Display.setTextWrap(false);
   M5.Display.setTextDatum(top_left);
