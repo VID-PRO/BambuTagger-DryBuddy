@@ -175,12 +175,11 @@ void drawWifiIcon(int bars) {
     M5.Display.drawLine(cx - 8, cy - 12, cx + 8, cy + 2, C_DANGER);
     return;
   }
-  // Strong/normal signal is accent green; weak signal is amber (never grey).
-  const uint16_t color = bars >= 2 ? C_ACCENT : C_WARN;
-  M5.Display.fillCircle(cx, cy, 2, color);
-  M5.Display.fillArc(cx, cy, 4, 6, 225, 315, color);
-  M5.Display.fillArc(cx, cy, 8, 10, 225, 315, color);
-  M5.Display.fillArc(cx, cy, 12, 14, 225, 315, color);
+  // Connected: always show the complete icon in accent green (never grey/red).
+  M5.Display.fillCircle(cx, cy, 2, C_ACCENT);
+  M5.Display.fillArc(cx, cy, 4, 6, 225, 315, C_ACCENT);
+  M5.Display.fillArc(cx, cy, 8, 10, 225, 315, C_ACCENT);
+  M5.Display.fillArc(cx, cy, 12, 14, 225, 315, C_ACCENT);
 }
 
 void drawTemperature(const DryerStatus &st) {
