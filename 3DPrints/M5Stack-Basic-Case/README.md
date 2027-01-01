@@ -44,8 +44,8 @@ Alle Teile sind bereits für den Druck ausgerichtet:
 
 ## Abmessungen der Displayabdeckung
 
-- Außenmaß: 54,0 × 54,0 mm, Eckenradius 5,1 mm, Stärke 0,8 mm
-- Zentrierlippe (Rückseite): 50,2 × 50,2 mm, 0,8 mm hoch, passend in die 50,9-mm-Frontöffnung des Rahmens
+- Außenmaß: 52,2 × 52,2 mm, Eckenradius 4,15 mm, Stärke 0,8 mm (passend zur 52,5-mm-Frontfläche des Middle_Frame)
+- Zentrierlippe (Rückseite): 50,0 × 50,0 mm, Eckenradius 3,0 mm, 0,8 mm hoch, mit ca. 0,45 mm Spiel in der 50,9-mm-Frontöffnung des Rahmens
 - Displayfenster: 42,0 × 31,5 mm, Eckenradius 1,5 mm, Position passend zum 2,0&Prime;-LCD (M5Stack Basic)
 - Tastenausschnitte: 8,4 × 5,4 mm, Eckenradius 1,5 mm, Mittelpunkte bei X = −12 / 0 / +12 mm und Y = 21 mm (von oben gesehen)
 - `Button_Extended.stl` ist gegenüber `Button.stl` um 1,0 mm höher, damit die Tasten durch die 0,8 mm vorstehende Abdeckung ca. 0,2 mm herausragen
