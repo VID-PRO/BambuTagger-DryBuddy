@@ -20,8 +20,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/display.png"><img src="docs/screenshots/display.png" alt="BambuTagger-DryBuddy display showing drying status, temperature, humidity, PETG profile, remaining time and progress in the 3D-printed case" width="720"></a><br>
-  <sub><b>DryBuddy display</b> – drying status, temperature/humidity, profile, remaining time, progress and Wi-Fi status in the 3D-printed case</sub>
+  <a href="docs/screenshots/mockup.png"><img src="docs/screenshots/mockup.png" alt="BambuTagger-DryBuddy mockup: 3D-printed enclosure with display showing drying status, temperature, humidity and PETG profile" width="760"></a><br>
+  <sub><b>Mockup</b> — DryBuddy in its 3D-printed enclosure with drying status, temperature/humidity and progress.</sub>
 </p>
 
 **English** | [Deutsch](README-de.md)

@@ -20,8 +20,8 @@
 </p>
 
 <p align="center">
-  <a href="docs/screenshots/display.png"><img src="docs/screenshots/display.png" alt="BambuTagger-DryBuddy Display mit Trocknungsstatus, Temperatur, Feuchte, PETG-Profil, Restzeit und Fortschritt im 3D-gedruckten Gehäuse" width="720"></a><br>
-  <sub><b>DryBuddy-Display</b> – Trocknungsstatus, Temperatur/Feuchte, Profil, Restzeit, Fortschritt und WLAN-Status im 3D-gedruckten Gehäuse</sub>
+  <a href="docs/screenshots/mockup.png"><img src="docs/screenshots/mockup.png" alt="BambuTagger-DryBuddy Mockup: 3D-gedrucktes Gehäuse mit Display für Trocknungsstatus, Temperatur, Feuchte und PETG-Profil" width="760"></a><br>
+  <sub><b>Mockup</b> — DryBuddy im 3D-gedruckten Gehäuse mit Trocknungsstatus, Temperatur/Feuchte und Fortschritt.</sub>
 </p>
 
 [English](README.md) | **Deutsch**
